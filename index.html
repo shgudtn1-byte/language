@@ -123,6 +123,12 @@ nav button{min-width:0}
 .hide{display:none!important}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:20px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
 .toast.on{opacity:1}
+.delb{flex:none;font:inherit;font-size:13px;font-weight:600;padding:7px 10px;border:1px solid var(--bad);border-radius:10px;background:var(--bad-soft);color:var(--bad);cursor:pointer;white-space:nowrap}
+.delb:active{transform:scale(.96)}
+.undob{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px);box-sizing:border-box;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:10}
+.undob.on{opacity:1;pointer-events:auto;transform:translateX(-50%)}
+.undob span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.undob button{flex:none;font:inherit;font-weight:700;border:0;border-radius:10px;padding:7px 12px;background:var(--accent);color:var(--accent-ink);cursor:pointer}
 .score{font-size:44px;font-weight:700;text-align:center;margin:6px 0}
 .mic.rec{background:var(--bad);border-color:var(--bad);color:#fff}
 .pic{flex:none;display:grid;place-items:center;border-radius:12px;background:var(--soft);overflow:hidden;border:0;padding:0;color:inherit;font:inherit;line-height:1}
@@ -852,13 +858,25 @@ function itemRow(x){
   const w=S.wrong[x.id];
   return `<div class="item">${thumb(x)}
   <div class="t" data-st="${esc(x.id)}"><div class="fr">${frG(x.fr)}<span class="tag">${x.kind}</span>${(x.att||[]).length?`<span class="tag">📝${x.att.length}</span>`:''}${saidTotal(x.id)?`<span class="tag">🗣️${saidTotal(x.id)}</span>`:''}${w?`<span class="tag" style="color:var(--bad)">✗${w.count}</span>`:''}</div>${x.pron?`<div class="pron">${esc(x.pron)}</div>`:''}${x.note?`<div class="note">💡 ${esc(x.note)}</div>`:''}<div class="muted">${esc(x.ko)} · ${x.added.slice(5).replace('-','/')}</div></div>
-  <button class="ib" data-say="${esc(x.fr)}" title="듣기">🔊</button><button class="ib" data-del="${x.id}" title="삭제">🗑️</button></div>`;
+  <button class="ib" data-say="${esc(x.fr)}" title="듣기">🔊</button><button class="delb" data-del="${x.id}" title="이 표현 삭제">🗑️ 삭제</button></div>`;
 }
 function bindRows(){
-  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
-    if(!confirm('이 표현을 지울까요?'))return;
-    S.items=S.items.filter(x=>x.id!==b.dataset.del);delete S.wrong[b.dataset.del];save();if(tab==='add'&&$('#addlog')){const y=scrollY;$('#addlog').outerHTML=addLog();bindAddLog();if($('#findres')){$('#findres').innerHTML=findRes();bindRows()}scrollTo(0,y)}else render();
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{
+    e.stopPropagation();
+    const id=b.dataset.del,i=S.items.findIndex(x=>x.id===id);if(i<0)return;
+    const it=S.items[i],w=S.wrong[id];
+    S.items.splice(i,1);delete S.wrong[id];save();rowsRedraw();
+    undoBar('🗑️ “'+it.fr.slice(0,24)+(it.fr.length>24?'…':'')+'” 삭제했어요',()=>{
+      if(!S.items.some(x=>x.id===id))S.items.splice(Math.min(i,S.items.length),0,it);if(w)S.wrong[id]=w;save();rowsRedraw();toast('되돌렸어요');
+    });
   });
+}
+function rowsRedraw(){if(tab==='add'&&$('#addlog')){const y=scrollY;$('#addlog').outerHTML=addLog();bindAddLog();if($('#findres')){$('#findres').innerHTML=findRes();bindRows()}scrollTo(0,y)}else render()}
+function undoBar(msg,fn){
+  let u=$('#undob');if(!u){u=document.createElement('div');u.id='undob';u.className='undob';document.body.appendChild(u)}
+  u.innerHTML=`<span>${esc(msg)}</span><button>↩️ 되돌리기</button>`;u.classList.add('on');
+  clearTimeout(undoBar.h);undoBar.h=setTimeout(()=>u.classList.remove('on'),6000);
+  u.querySelector('button').onclick=()=>{clearTimeout(undoBar.h);u.classList.remove('on');fn()};
 }
 
 // ---------- 테스트 설정 ----------
@@ -1645,7 +1663,7 @@ function aStats(){
         <div class="muted">${+d.slice(5,7)}/${+d.slice(8)}</div><div style="font-size:18px;min-height:24px">${di.mood||''}</div><div>${l.morning?'☀️':'·'}${l.evening?'🌙':'·'}${S.speak[d]?.sec>=S.settings.sp.goalMin*60&&S.speak[d]?.reps>=S.settings.sp.goalReps?'🎧':S.speak[d]?.reps?'🗣️':'·'}</div></div>`}).join('')}</div>
     <div class="muted" style="margin-top:8px">☀️ 아침 테스트 · 🌙 저녁 테스트 · 🎧 스피킹 목표 달성 (🗣️ 조금 함) · 얼굴은 그날 기분. 누르면 그날 기록이 열려요.</div>
   </div>
-  <div class="card"><h2>가장 많이 틀린 표현</h2>${topW.map(x=>itemRow(x).replace(/<button class="ib" data-del[^>]*>🗑️<\/button>/,'')+`<div class="muted" style="font-size:12px;margin:-6px 0 6px 56px">${x.wrong}번 틀림 · ${x.right}번 맞음</div>`).join('')||'<div class="muted">아직 없어요.</div>'}</div>`;
+  <div class="card"><h2>가장 많이 틀린 표현</h2>${topW.map(x=>itemRow(x).replace(/<button class="delb" data-del[^>]*>[^<]*<\/button>/,'')+`<div class="muted" style="font-size:12px;margin:-6px 0 6px 56px">${x.wrong}번 틀림 · ${x.right}번 맞음</div>`).join('')||'<div class="muted">아직 없어요.</div>'}</div>`;
   document.querySelectorAll('[data-day]').forEach(c=>c.onclick=()=>openDay(c.dataset.day));
 }
 
