@@ -257,7 +257,10 @@ function gradeFr(ans,correct){
 function gradeKo(ans,correct){
   const a=normKo(ans),c=normKo(correct),full=(correct||'').replace(/[\s.,!?~]/g,'');
   if(!a)return false;
-  return a===c||a===full||(a.length>=2&&(c.includes(a)||a.includes(c)));
+  if(a===c||a===full||(a.length>=2&&(c.includes(a)||a.includes(c))))return true;
+  const st=t=>t.replace(/(하다|이다|다|요|어요|아요|해요|예요|이에요)$/,'');
+  const ps=(correct||'').split(/[,，\/;·.()（）]|또는/).map(normKo).filter(p=>p.length>=1);
+  return ps.some(p=>p===a||st(p)===st(a)||(st(a).length>=2&&(p.includes(st(a))||a.includes(p)&&p.length>=2)));
 }
 // 정답 문장에서 내가 놓친 단어 강조
 function diffHtml(ans,correct){
@@ -886,7 +889,43 @@ const TYPES={
   both:['🎧✍️ 듣고 뜻+불어','문장은 안 보여요. 듣고 뜻과 불어를 모두 쓰기'],
   speak:['🗣️ 보고 듣고 따라 읽기','철자를 보고, 원어민 소리 듣고, 따라 말하기'],
   say:['🇰🇷→🗣️ 한국어 보고 불어로 말하기','한국어만 보고 불어로 말한 뒤, 원어민 소리와 철자로 확인'],
+  ear:['🎧→🇰🇷 소리 듣고 뜻 적기','불어 소리만 듣고 한국어 뜻 쓰기'],
 };
+// 🔤 단어 시험: 소리만 듣고 뜻 적기 (단어·짧은 표현만)
+var WT={scope:'today',day:''};
+const isWord=x=>x.kind==='단어'||(x.fr.trim().split(/\s+/).length<=4&&!/[?!.…]\s*$/.test(x.fr.trim()));
+function wtPool(){
+  let a=S.items.filter(isWord);
+  if(WT.scope==='today')a=a.filter(x=>x.added===today());
+  else if(WT.scope==='day')a=a.filter(x=>x.added===WT.day);
+  else if(WT.scope==='week')a=a.filter(x=>x.added>=daysAgo(6));
+  else if(WT.scope==='wrong')a=a.filter(x=>S.wrong[x.id]);
+  return a;
+}
+function wordCard(){
+  const W=S.items.filter(isWord),wd=[...new Set(W.map(x=>x.added))].sort().reverse();
+  if(!WT.day||!wd.includes(WT.day))WT.day=wd[0]||today();
+  const nT=W.filter(x=>x.added===today()).length;
+  if(WT.scope==='today'&&!nT&&!wtCard.set){WT.scope='day'}wtCard.set=1;
+  return `<div class="card" id="wcard"><h2>🔤 단어 시험 · 소리 듣고 뜻 적기</h2>
+    <div class="muted">불어 <b>소리만</b> 나와요. 듣고 <b>한국어 뜻</b>을 적으면 바로 채점해요. 저장한 단어와 짧은 표현만 나와요.</div>
+    <label class="f">범위</label>
+    <div class="seg wrap" id="wseg"><button data-v="today">오늘 (${nT})</button><button data-v="day">📅 날짜 고르기</button><button data-v="week">최근 7일</button><button data-v="all">전체 단어 (${W.length})</button><button data-v="wrong">틀린 것</button></div>
+    <div id="wdaybox" style="margin-top:8px" class="${WT.scope==='day'?'':'hide'}"><select id="wday">${wd.map(d=>`<option value="${d}" ${d===WT.day?'selected':''}>${dayFull(d)} — ${W.filter(x=>x.added===d).length}개</option>`).join('')}</select></div>
+    <div style="margin-top:12px"><button class="btn pri big" id="wgo">🎧 단어 시험 시작 (<span id="wn"></span>개)</button></div></div>`;
+}
+function wtCard(){}
+function bindWordCard(){
+  const sync=()=>{$('#wseg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===WT.scope));$('#wdaybox').classList.toggle('hide',WT.scope!=='day');$('#wn').textContent=wtPool().length};
+  $('#wseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;WT.scope=b.dataset.v;sync()};
+  $('#wday').onchange=e=>{WT.day=e.target.value;sync()};
+  $('#wgo').onclick=()=>{
+    const items=shuffle(wtPool().slice());
+    if(!items.length){toast('이 범위에 단어가 없어요. 범위를 바꿔 보세요');return}
+    T={wrongOnly:false,session:'words',i:0,res:[],qs:items.map(it=>({id:it.id,type:'ear'})),answered:false};render();
+  };
+  sync();
+}
 const setup={session:null,scope:'all',count:15};
 // 📝 내가 저장한 표현 시험: 범위(오늘·날짜·7일·전체·틀린 것) + 문제 수
 var MT={scope:ONLY_SAY?'today':'all',day:'',count:999};
@@ -907,7 +946,7 @@ function vTest(){
   const t=S.settings.mtypes||(S.settings.mtypes={say:true,dict:!ONLY_SAY});
   const days=savedDays(false);if(!MT.day||!days.some(([d])=>d===MT.day))MT.day=days[0]?days[0][0]:today();
   const nT=S.items.filter(x=>x.added===today()).length;
-  $('#view').innerHTML=`
+  $('#view').innerHTML=`${wordCard()}
   <div class="card"><h2>📝 내가 저장한 표현 시험</h2>
     <div class="muted">${ONLY_SAY?'기본은 <b>오늘 저장한 표현 전부</b>예요.':`기본은 <b>지금까지 배운 표현 전체를 종합한 시험</b>이에요 (${S.items.length}개). 내 표현이 들어간 <b>5~7줄 짧은 대화</b>를 듣고, 쉬운 문제 2~3개를 풀면 <b>바로 정답</b>이 나와요. 범위를 바꿔 오늘 것·특정 날짜만 볼 수도 있어요.`}</div>
     ${ONLY_SAY?`<div class="muted" style="margin-top:8px">🇰🇷→🗣️ ${esc(ME.n)}님 시험은 <b>한국어 보고 불어로 말하기</b>로만 나와요.</div>`:''}
@@ -942,7 +981,7 @@ function vTest(){
   const mm=$('#mmini');if(mm)mm.onclick=()=>mxNew();
   const mr=$('#mrev');if(mr)mr.onclick=()=>mxReview(false);
   const mw=$('#mrevw');if(mw)mw.onclick=()=>mxReview(true);
-  bindListenCard();bindDelf();sync();
+  bindListenCard();bindDelf();bindWordCard();sync();
 }
 function pool(){return mtPool()}
 function startTest(mode){
@@ -978,6 +1017,8 @@ function vQuestion(){
   if(q.type==='both')body=`<div class="muted">문장은 보이지 않아요. 듣고 <b>뜻</b>과 <b>불어</b>를 모두 쓰세요</div>${playBtns}${hint}
     <label class="f">한국어 뜻</label><input type="text" id="a2" placeholder="무슨 뜻일까요?" autocomplete="off">
     <label class="f">불어</label><input type="text" id="a1" data-fr placeholder="들은 불어 입력" autocomplete="off" autocapitalize="off" spellcheck="false">${accBar()}`;
+  if(q.type==='ear')body=`<div class="muted">잘 듣고 <b>한국어 뜻</b>을 쓰세요</div>${playBtns}${hint}
+    <input type="text" id="a2" placeholder="무슨 뜻일까요?" autocomplete="off">`;
   if(q.type==='speak')body=`${picHtml(im,'m')}<div class="muted">① 소리 내어 읽고 → ② 원어민 소리 듣고 → ③ 따라 말하기</div>
     <div class="prompt">${frG(it.fr)}</div><div class="muted" style="margin:-8px 0 8px">${esc(it.ko)}</div>${playBtns}
     ${SR?`<button class="btn big mic" id="mic">🎤 눌러서 말하기</button><div class="muted" id="heard" style="margin-top:8px"></div>`
@@ -1002,14 +1043,15 @@ function vQuestion(){
   const hb=$('#hintb');if(hb)hb.onclick=()=>{$('#hint').classList.remove('hide');hb.remove();(a2||a1)?.focus()};
   $('#quit').onclick=()=>{if(confirm('테스트를 끝낼까요? 지금까지 결과는 저장돼요.'))finish()};
   const a1=$('#a1'),a2=$('#a2');
-  if(q.type==='dict'||q.type==='both'||(q.type==='speak'&&T.session==='words'))setTimeout(()=>speak(it.fr),250);
+  if(q.type==='dict'||q.type==='both'||q.type==='ear'||(q.type==='speak'&&T.session==='words'))setTimeout(()=>speak(it.fr),250);
   (a2||a1)?.focus();
-  if(a2)a2.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();a1.focus()}};
+  if(a2)a2.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();a1?a1.focus():act()}};
   if(a1)a1.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();act()}};
   $('#act').onclick=act;
   function act(){
     if(T.answered)return next();
     if(q.type==='speak'||q.type==='say')return answer(false,{heard:''},'건너뜀');
+    if(q.type==='ear'){const k=gradeKo(a2.value,it.ko);return answer(k,{ko:a2.value,koOk:k,ear:true})}
     const r=gradeFr(a1.value,it.fr);
     let ok=r.ok,koOk=true;
     if(q.type==='both'){koOk=gradeKo(a2.value,it.ko);ok=ok&&koOk}
@@ -1063,6 +1105,10 @@ function vQuestion(){
         <div class="muted" style="margin-top:6px">🔊 소리를 듣고 한 번 더 따라 말해 보세요.</div>`;
       $('#mic')?.remove();
       setTimeout(()=>speak(it.fr),300);
+    }else if(info.ear){
+      detail=`${$('#hint:not(.hide)')?'':picHtml(im,'m')}<div class="prompt" style="margin:6px 0">${frG(it.fr)} <button class="ib" data-say="${esc(it.fr)}">🔊</button> <button class="ib" data-say="${esc(it.fr)}" data-slow="1">🐢</button></div>
+        ${it.pron?`<div class="pron">${esc(it.pron)}</div>`:''}<div>뜻: <b>${esc(it.ko)}</b></div>
+        <div class="muted" style="margin-top:6px">내 답: ${esc(info.ko)||'(빈칸)'}</div>`;
     }else{
       detail=`${q.type!=='spell'&&!$('#hint:not(.hide)')?picHtml(im,'m'):''}<div style="margin-top:6px">정답:<b>${info.frOk?frG(it.fr):diffHtml(info.fr,it.fr)}</b> <button class="ib" data-say="${esc(it.fr)}">🔊</button></div>
         <div>뜻: ${esc(it.ko)}</div>
@@ -3022,7 +3068,7 @@ function dxResult(){
 }
 
 // 📊 내 시험 기록: 최근 14일 · 정답률 · 가장 약한 표현
-const ATT_T={mini:'🎧 짧은 듣기',delf:'🎓 DELF형',say:'🗣️ 말하기',dict:'✍️ 받아쓰기',listen:'👂 듣기 평가',spell:'✍️ 쓰기',speak:'🗣️ 따라 읽기',both:'🎧 뜻+불어'};
+const ATT_T={mini:'🎧 짧은 듣기',delf:'🎓 DELF형',say:'🗣️ 말하기',dict:'✍️ 받아쓰기',listen:'👂 듣기 평가',spell:'✍️ 쓰기',speak:'🗣️ 따라 읽기',both:'🎧 뜻+불어',ear:'🎧 듣고 뜻 적기'};
 function statsCard(){
   const days=[...Array(14)].map((_,i)=>daysAgo(13-i)),per={};days.forEach(d=>per[d]={n:0,ok:0});
   let tot=0,ok=0,tested=0;
