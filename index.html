@@ -1132,12 +1132,12 @@ function dqEnd(){
 }
 const setup={session:null,scope:'all',count:15};
 // 📝 내가 저장한 표현 시험: 범위(오늘·날짜·7일·전체·틀린 것) + 문제 수
-var MT={scope:ONLY_SAY?'today':'all',day:'',count:999};
+var MT={scope:ONLY_SAY?'today':'all',days:[],count:999};
 let T=null;
 function mtPool(){
   let a=S.items;
   if(MT.scope==='today')a=a.filter(x=>x.added===today());
-  else if(MT.scope==='day')a=a.filter(x=>x.added===MT.day);
+  else if(MT.scope==='days')a=a.filter(x=>MT.days.includes(x.added));
   else if(MT.scope==='week')a=a.filter(x=>x.added>=daysAgo(6));
   else if(MT.scope==='wrong')a=a.filter(x=>S.wrong[x.id]);
   return a;
@@ -1150,21 +1150,21 @@ function vTest(){
   if(T)return vQuestion();
   if(L)return lDraw();
   const t=S.settings.mtypes||(S.settings.mtypes={say:true,dict:!ONLY_SAY});
-  const days=savedDays(false);if(!MT.day||!days.some(([d])=>d===MT.day))MT.day=days[0]?days[0][0]:today();
+  const days=savedDays(false);MT.days=MT.days.filter(d=>days.some(([x])=>x===d));
   const nT=S.items.filter(x=>x.added===today()).length;
   $('#view').innerHTML=`${wordCard()}${ONLY_SAY?'':diaryTestCard()}
-  <div class="card"><h2>📝 내가 저장한 표현 시험</h2>
-    <div class="muted">${ONLY_SAY?'기본은 <b>오늘 저장한 표현 전부</b>예요.':`기본은 <b>지금까지 배운 표현 전체를 종합한 시험</b>이에요 (${S.items.length}개). 내 표현이 들어간 <b>5~7줄 짧은 대화</b>를 듣고, 쉬운 문제 2~3개를 풀면 <b>바로 정답</b>이 나와요. 범위를 바꿔 오늘 것·특정 날짜만 볼 수도 있어요.`}</div>
+  <div class="card" id="mtcard"><h2>${ONLY_SAY?'📝 내가 저장한 표현 시험':'🎧 내가 저장한 표현으로 듣기 평가'}</h2>
+    <div class="muted">${ONLY_SAY?'기본은 <b>오늘 저장한 표현 전부</b>예요.':`내가 저장한 표현이 들어간 <b>5~7줄 불어 대화</b>를 듣고, 쉬운 문제 2~3개를 풀어요. 고르면 <b>바로 정답</b>이 나와요. 기본은 <b>지금까지 저장한 표현 전체</b>(${S.items.length}개)에서 골고루 나오고, 범위를 바꿔 오늘 것이나 고른 날짜만 들을 수도 있어요.`}</div>
     ${ONLY_SAY?`<div class="muted" style="margin-top:8px">🇰🇷→🗣️ ${esc(ME.n)}님 시험은 <b>한국어 보고 불어로 말하기</b>로만 나와요.</div>`:''}
     <label class="f">범위</label>
-    <div class="seg wrap" data-mk="scope">${ONLY_SAY?'':`<button data-v="all">📚 전체 종합 (${S.items.length})</button>`}<button data-v="today">오늘 (${nT})</button><button data-v="day">📅 날짜 고르기</button><button data-v="week">최근 7일</button>${ONLY_SAY?'<button data-v="all">전체</button>':''}<button data-v="wrong">틀린 것</button></div>
-    <div id="mtdaybox" style="margin-top:8px" class="${MT.scope==='day'?'':'hide'}"><select id="mtday">${days.map(([d,n])=>`<option value="${d}" ${d===MT.day?'selected':''}>${dayFull(d)} — ${n}개</option>`).join('')}</select></div>
+    <div class="seg wrap" data-mk="scope">${ONLY_SAY?'':`<button data-v="all">📚 전체 종합 (${S.items.length})</button>`}<button data-v="today">오늘 (${nT})</button><button data-v="days">📅 날짜 묶기</button><button data-v="week">최근 7일</button>${ONLY_SAY?'<button data-v="all">전체</button>':''}<button data-v="wrong">틀린 것</button></div>
+    <div id="mtdaybox" style="margin-top:8px" class="${MT.scope==='days'?'':'hide'}">${dayChips('mtdays',days,MT.days)}</div>
     ${ONLY_SAY?`<label class="f">문제 수</label>
     <div class="seg" data-mk="count"><button data-v="10">10</button><button data-v="20">20</button><button data-v="999">전부</button></div>
     <div style="margin-top:14px"><button class="btn pri big" id="go">시작하기 (<span id="n"></span>문제)</button></div>`
     :`<label class="f">세트 수</label>
     <div class="seg" data-mn><button data-v="3">3세트</button><button data-v="5">5세트</button></div>
-    <div style="margin-top:12px"><button class="btn pri big" id="mmini">🎧 짧은 듣기 시험 시작</button></div>
+    <div style="margin-top:12px"><button class="btn pri big" id="mmini">🎧 듣기 평가 시작</button></div>
     <div class="muted" style="font-size:12px;margin-top:4px">처음 만들 때 20~40초 걸려요. 만든 세트는 문제 은행에 쌓여서 아래 🔁 버튼으로 바로 다시 풀 수 있어요. 시험마다 다른 표현이 골고루 나와요.</div>
     ${(()=>{const s=mxStat();return s.n?`<div class="row" style="margin-top:10px"><button class="btn" id="mrev" style="flex:1">🔁 저장된 세트 다시 (${s.n})</button><button class="btn" id="mrevw" style="flex:1" ${s.wrong?'':'disabled'}>❌ 틀린 세트만 (${s.wrong})</button></div>`:''})()}
     <details style="margin-top:12px"><summary class="muted" style="cursor:pointer">🗣️✍️ 말하기 · 받아쓰기로 보기</summary>
@@ -1178,9 +1178,10 @@ function vTest(){
   ${ONLY_SAY?'':delfCard()}
   ${statsCard()}`;
   const sync=()=>{document.querySelectorAll('.seg[data-mk]').forEach(s=>s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(MT[s.dataset.mk])===b.dataset.v)));
-    $('#mtdaybox').classList.toggle('hide',MT.scope!=='day');$('#n').textContent=Math.min(mtPool().length,MT.count);document.querySelectorAll('[data-mn] button').forEach(b=>b.classList.toggle('on',+b.dataset.v===MXN))};
-  document.querySelectorAll('.seg[data-mk]').forEach(s=>s.onclick=e=>{const b=e.target.closest('button');if(!b)return;MT[s.dataset.mk]=s.dataset.mk==='count'?+b.dataset.v:b.dataset.v;sync()});
-  $('#mtday').onchange=e=>{MT.day=e.target.value;sync()};
+    $('#mtdaybox').classList.toggle('hide',MT.scope!=='days');$('#n').textContent=Math.min(mtPool().length,MT.count);document.querySelectorAll('[data-mn] button').forEach(b=>b.classList.toggle('on',+b.dataset.v===MXN))};
+  document.querySelectorAll('.seg[data-mk]').forEach(s=>s.onclick=e=>{const b=e.target.closest('button');if(!b)return;MT[s.dataset.mk]=s.dataset.mk==='count'?+b.dataset.v:b.dataset.v;if(MT.scope==='days'&&!MT.days.length&&days[0]){MT.days.push(days[0][0]);mtRedraw()}else sync()});
+  const mtRedraw=()=>{$('#mtdaybox').innerHTML=dayChips('mtdays',days,MT.days);bindDayChips('mtdays',MT.days,days,mtRedraw);sync()};
+  bindDayChips('mtdays',MT.days,days,mtRedraw);
   document.querySelectorAll('[data-mtype]').forEach(c=>c.onchange=()=>{t[c.dataset.mtype]=c.checked;save()});
   $('#go').onclick=()=>startTest();
   document.querySelectorAll('[data-mn] button').forEach(b=>b.onclick=()=>{MXN=+b.dataset.v;sync()});
