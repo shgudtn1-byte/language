@@ -89,6 +89,9 @@ label.f{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
 .shn{flex:none;min-width:22px;height:22px;border-radius:11px;background:var(--soft);font-size:12px;display:grid;place-items:center;color:var(--muted)}
 .shrow input{width:100%;box-sizing:border-box}
 .sha{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px}
+.dxstat{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:15px}
+.dxsec{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
+.dxw{width:100%;box-sizing:border-box;margin-top:6px}
 .findcard{padding:12px}.findwrap{position:relative}.findwrap .findic{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:20px;pointer-events:none}
 #addq{width:100%;box-sizing:border-box;font-size:18px;padding:14px 14px 14px 46px;border:2px solid var(--accent);border-radius:14px;background:var(--card);color:var(--ink)}
 #addq:focus{outline:none;box-shadow:0 0 0 3px var(--soft)}
@@ -3173,7 +3176,8 @@ const delfList=()=>Object.entries(S.delf||{}).sort((a,b)=>(b[1].ts||0)-(a[1].ts|
 function delfCard(){
   const all=delfList();
   return `<div class="card" id="delfcard"><h2>🎓 DELF 모의 듣기 시험</h2>
-    <div class="muted" style="margin-bottom:10px">실제 DELF 듣기와 같은 구성이에요: <b>연습 4개 · 25점 · 녹음은 두 번</b> · 보기 A/B/C. 공식 기출을 옮긴 것이 아니라 같은 형식으로 새로 만든 문제예요. 만든 시험은 아래에 쌓여서 몇 번이든 다시 볼 수 있어요.</div>
+    <div class="muted" style="margin-bottom:10px">실제 DELF 듣기와 같은 구성이에요: <b>연습 4개 · 25점 · 녹음은 두 번</b> · 보기 A/B/C와 <b>직접 쓰는 문제</b>(시간·가격·장소). 공식 기출을 옮긴 것이 아니라 같은 형식으로 새로 만든 문제예요. 만든 시험은 아래에 쌓여서 몇 번이든 다시 볼 수 있어요.</div>
+    <label style="display:flex;gap:8px;align-items:flex-start;margin-bottom:10px;font-size:14px"><input type="checkbox" id="dreal" ${S.settings.delfReal!==false?'checked':''}><span><b>🎯 실전 모드</b><br><small class="muted">실제 시험처럼 자동으로 진행해요: 문제 읽기 시간 → 녹음 1번 → 쉬는 시간 → 녹음 2번 → 답 쓰는 시간 → 다음. 🇰🇷 한국어와 다시 듣기는 없어요. 끄면 연습용으로 편하게 볼 수 있어요.</small></span></label>
     <div class="row"><button class="btn pri" data-dnew="A1" style="flex:1">🆕 A1 새 시험</button><button class="btn pri" data-dnew="A2" style="flex:1">🆕 A2 새 시험</button></div>
     ${all.length?`<label class="f">🗂️ 내 DELF 시험 (${all.length}회)</label>${all.map(([k,r],i)=>{const tr=r.tries||[],best=tr.length?Math.max(...tr.map(t=>t.score)):0;
       return `<div class="item"><div class="t"><b>${r.label?'📝 '+esc(r.label):esc(r.level)+' 모의고사'} · ${all.length-i}회차</b><div class="muted" style="font-size:13px">${esc(String(r.at).slice(5).replace('-','/'))} 만듦 · ${tr.length?`${tr.length}번 봄 · 최고 ${best}/25 · 최근 ${tr[tr.length-1].score}/25`:'아직 안 봄'}</div></div><button class="btn sm" data-dgo="${k}">▶ 시험 보기</button></div>`}).join('')}`
@@ -3183,6 +3187,7 @@ function delfCard(){
 function bindDelf(){
   document.querySelectorAll('[data-dnew]').forEach(b=>b.onclick=()=>delfNew(b.dataset.dnew));
   document.querySelectorAll('[data-dgo]').forEach(b=>b.onclick=()=>delfStart(b.dataset.dgo));
+  const rl=$('#dreal');if(rl)rl.onchange=()=>{S.settings.delfReal=rl.checked;save()};
 }
 async function delfNew(level,mine){
   if(!syncOn()){toast('DELF 시험은 ☁️ 동기화를 연결한 기기에서 만들 수 있어요',3500);return}
@@ -3203,15 +3208,47 @@ async function delfNew(level,mine){
 function delfStart(id){
   const r=S.delf[id];if(!r)return;
   const steps=[];r.exam.exercises.forEach((ex,ei)=>(ex.docs||[]).forEach((d,di)=>steps.push({ei,di})));
-  DX={id,steps,i:0,ans:{},plays:{},practice:false,ko:false,done:false,run:0};tab='test';render();scrollTo(0,0);
+  DX={id,steps,i:0,ans:{},plays:{},practice:false,ko:false,done:false,run:0,real:S.settings.delfReal!==false,phase:'',left:0,auto:0,running:0};tab='test';render();scrollTo(0,0);
 }
-const dxWho=w=>w==='B'?1:0;
+// 말하는 사람 목소리: 성별이 있으면 그대로, 옛 시험은 A=남자, B=여자
+const dxWho=l=>l.sex?l.sex:(l.who==='B'?'f':'m');
+// 🎯 실전 모드: 읽기 → 1번 듣기 → 쉬기 → 2번 듣기 → 답 쓰기 → 다음 (실제 시험 순서)
+const DX_PH={read:'📖 문제 읽는 시간',play1:'🎧 첫 번째 듣기',pause:'✏️ 쉬는 시간 (답 고르기)',play2:'🎧 두 번째 듣기',answer:'✏️ 답 마무리 시간'};
+async function dxAuto(){
+  if(!DX||!DX.real||DX.done)return;
+  const my=++DX.auto,i=DX.i,D=DX,alive=()=>DX===D&&DX.auto===my&&DX.i===i&&!DX.done&&tab==='test';
+  DX.running=my;try{await dxAuto1(my,i,alive)}finally{if(D.running===my)D.running=0}
+}
+async function dxAuto1(my,i,alive){
+  const r=S.delf[DX.id],st=DX.steps[i],ex=r.exam.exercises[st.ei],doc=ex.docs[st.di],key=st.ei+'.'+st.di;
+  const short=doc.questions.length<=1,T1=short?10:30,T2=short?10:30;
+  const wait=async(ph,sec)=>{DX.phase=ph;DX.left=sec;dxStat();while(DX.left>0){await sleep(1000);if(!alive())return false;if(DX.skip){DX.skip=false;break}DX.left--;dxStat()}return alive()};
+  const play=async ph=>{DX.phase=ph;DX.left=0;dxStat();const run=++DX.run;DX.playing=true;
+    for(const l of doc.lines){if(!alive()||DX.run!==run)return false;await speakP(l.fr,false,dxWho(l));await sleep(380)}
+    DX.playing=false;DX.plays[key]=(DX.plays[key]||0)+1;return alive()};
+  if(!await wait('read',T1))return;
+  if(!await play('play1'))return;
+  if(!await wait('pause',T2))return;
+  if(!await play('play2'))return;
+  if(!await wait('answer',T2))return;
+  if(i===DX.steps.length-1)return dxSubmit();
+  DX.i++;DX.running=0;dxDraw();scrollTo(0,0);
+}
+function dxStat(){const e=$('#dxstat');if(!e||!DX)return;e.innerHTML=`<b>${DX_PH[DX.phase]||''}</b>${DX.left?` · <span class="dxsec">${DX.left}초</span>`:DX.phase.startsWith('play')?' · 🔊 재생 중':''}`;
+  const sk=$('#dxskip');if(sk)sk.disabled=!DX.left}
+// 직접 쓰는 답: 악센트·띄어쓰기·관사 무시, 숫자만 같아도 정답
+function dxWriteOk(a,acc){
+  const n=t=>norm(String(t||''),false).replace(/\b(le|la|les|l|un|une|des|du|de|d|a|au|aux)\b/g,' ').replace(/[^a-z0-9]/g,'');
+  const dg=t=>String(t||'').replace(/[^0-9]/g,'');
+  const x=n(a),xd=dg(a);if(!x)return false;
+  return (acc||[]).some(c=>{const y=n(c),yd=dg(c);return (y&&x===y)||(xd&&yd&&xd===yd&&xd.length>=2&&/^[0-9\s:h.,€-]+$/i.test(String(a).trim()))})||(acc||[]).some(c=>{const y=n(c);return y.length>=4&&(x===y||1-editDist(x,y)/Math.max(x.length,y.length)>=0.85)});
+}
 async function dxPlay(){
   const r=S.delf[DX.id],st=DX.steps[DX.i],doc=r.exam.exercises[st.ei].docs[st.di],key=st.ei+'.'+st.di;
   if(DX.playing){DX.run++;ttsStop();DX.playing=false;dxDraw();return}
   if(!DX.practice&&(DX.plays[key]||0)>=2)return;
   const run=++DX.run;DX.playing=true;dxDraw();
-  for(const l of doc.lines){if(!DX||DX.run!==run)return;await speakP(l.fr,false,dxWho(l.who));await sleep(380)}
+  for(const l of doc.lines){if(!DX||DX.run!==run)return;await speakP(l.fr,false,dxWho(l));await sleep(380)}
   if(!DX||DX.run!==run)return;
   DX.plays[key]=(DX.plays[key]||0)+1;DX.playing=false;dxDraw();
 }
@@ -3226,32 +3263,39 @@ function dxDraw(){
     <div class="bar"><i style="width:${DX.i/DX.steps.length*100}%"></i></div>
     <div class="dcons">${esc(ex.consigne_fr)}</div><div class="muted" style="font-size:13px">${esc(ex.consigne_ko)}</div>
     <div style="margin-top:10px;font-weight:600">🎧 ${esc(doc.kind||'녹음')}${ex.docs.length>1?` · ${st.di+1}/${ex.docs.length}`:''}</div>
-    <div class="play"><button class="btn ${DX.playing?'on':''}" id="dxplay" ${!DX.practice&&left===0&&!DX.playing?'disabled':''}>${DX.playing?'⏹ 멈추기':`▶ 녹음 듣기 ${DX.practice?'(연습 모드)':`(남은 횟수 ${left}/2)`}`}</button></div>
+    ${DX.real?`<div class="dxstat"><span id="dxstat"></span><button class="btn sm" id="dxskip">⏭ 기다리지 않기</button></div>`
+    :`<div class="play"><button class="btn ${DX.playing?'on':''}" id="dxplay" ${!DX.practice&&left===0&&!DX.playing?'disabled':''}>${DX.playing?'⏹ 멈추기':`▶ 녹음 듣기 ${DX.practice?'(연습 모드)':`(남은 횟수 ${left}/2)`}`}</button></div>
     ${firstOfEx&&pl===0&&!DX.playing?'<div class="muted" style="font-size:13px">💡 실제 시험처럼 먼저 문제를 읽고 녹음을 들으세요.</div>':''}
-    <div class="row" style="gap:14px;margin-top:6px;font-size:13px"><label><input type="checkbox" id="dxprac" ${DX.practice?'checked':''}> 연습 모드 (몇 번이든 듣기)</label><label><input type="checkbox" id="dxko" ${DX.ko?'checked':''}> 🇰🇷 한국어 보기</label></div>
-    ${doc.questions.map((q,qi)=>{const k=key+'.'+qi,a=DX.ans[k];return `<div class="dq"><b>${qi+1}. ${esc(q.q_fr)}</b> <small class="muted">(${q.points}점)</small>${DX.ko?`<div class="muted" style="font-size:13px">${esc(q.q_ko)}</div>`:''}
-      <div class="lopts">${q.options_fr.map((o,oi)=>`<button class="lopt ${a===oi?'sel':''}" data-dk="${k}" data-do="${oi}"><b>${'ABC'[oi]}</b> ${esc(o)}${DX.ko&&q.options_ko[oi]?`<div class="muted" style="font-size:12px">${esc(q.options_ko[oi])}</div>`:''}</button>`).join('')}</div></div>`}).join('')}
-    <div class="row" style="margin-top:14px">${DX.i?'<button class="btn" id="dxprev">← 이전</button>':''}<button class="btn pri" id="dxnext" style="flex:1">${last?'✅ 제출하고 채점하기':'다음 →'}</button></div>
+    <div class="row" style="gap:14px;margin-top:6px;font-size:13px"><label><input type="checkbox" id="dxprac" ${DX.practice?'checked':''}> 연습 모드 (몇 번이든 듣기)</label><label><input type="checkbox" id="dxko" ${DX.ko?'checked':''}> 🇰🇷 한국어 보기</label></div>`}
+    ${doc.questions.map((q,qi)=>{const k=key+'.'+qi,a=DX.ans[k];return `<div class="dq"><b>${qi+1}. ${esc(q.q_fr)}</b> <small class="muted">(${q.points}점)</small>${DX.ko&&!DX.real?`<div class="muted" style="font-size:13px">${esc(q.q_ko)}</div>`:''}
+      ${q.kind==='write'?`<input type="text" class="dxw" data-dw="${k}" value="${esc(a||'')}" placeholder="✍️ 짧게 쓰세요" autocomplete="off" autocapitalize="off" spellcheck="false">`
+      :`<div class="lopts">${q.options_fr.map((o,oi)=>`<button class="lopt ${a===oi?'sel':''}" data-dk="${k}" data-do="${oi}"><b>${'ABC'[oi]}</b> ${esc(o)}${DX.ko&&!DX.real&&q.options_ko[oi]?`<div class="muted" style="font-size:12px">${esc(q.options_ko[oi])}</div>`:''}</button>`).join('')}</div>`}</div>`}).join('')}
+    <div class="row" style="margin-top:14px">${DX.i&&!DX.real?'<button class="btn" id="dxprev">← 이전</button>':''}${DX.real?'':`<button class="btn pri" id="dxnext" style="flex:1">${last?'✅ 제출하고 채점하기':'다음 →'}</button>`}</div>
     <button class="btn sm" id="dxquit" style="margin-top:10px">시험 그만두기</button>
   </div>`;
+  document.querySelectorAll('[data-dw]').forEach(i=>i.oninput=()=>{DX.ans[i.dataset.dw]=i.value});
+  document.querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>{DX.ans[b.dataset.dk]=+b.dataset.do;document.querySelectorAll(`[data-dk="${b.dataset.dk}"]`).forEach(x=>x.classList.toggle('sel',x===b))});
+  if(DX.real){dxStat();$('#dxskip').onclick=()=>{DX.skip=true};if(!DX.running)setTimeout(()=>{if(DX&&DX.real&&!DX.running&&!DX.done)dxAuto()},0)}
+  else{
   $('#dxplay').onclick=dxPlay;
   $('#dxprac').onchange=e=>{DX.practice=e.target.checked;dxDraw()};
   $('#dxko').onchange=e=>{DX.ko=e.target.checked;dxDraw()};
-  document.querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>{DX.ans[b.dataset.dk]=+b.dataset.do;document.querySelectorAll(`[data-dk="${b.dataset.dk}"]`).forEach(x=>x.classList.toggle('sel',x===b))});
   const pv=$('#dxprev');if(pv)pv.onclick=()=>{DX.run++;ttsStop();DX.playing=false;DX.i--;dxDraw();scrollTo(0,0)};
   $('#dxnext').onclick=()=>{
-    const miss=doc.questions.some((q,qi)=>DX.ans[key+'.'+qi]===undefined);
+    const miss=doc.questions.some((q,qi)=>{const v=DX.ans[key+'.'+qi];return v===undefined||v===''});
     if(miss&&!confirm('답하지 않은 문제가 있어요. 넘어갈까요?'))return;
     DX.run++;ttsStop();DX.playing=false;
     if(last)return dxSubmit();
     DX.i++;dxDraw();scrollTo(0,0);
   };
-  $('#dxquit').onclick=()=>{if(!confirm('시험을 그만둘까요? (만든 시험은 보관함에 남아요)'))return;DX.run++;ttsStop();DX=null;render()};
+  }
+  $('#dxquit').onclick=()=>{if(!confirm('시험을 그만둘까요? (만든 시험은 보관함에 남아요)'))return;DX.run++;DX.auto++;ttsStop();DX=null;render()};
 }
 function dxSubmit(){
+  DX.auto++;DX.run++;ttsStop();
   const r=S.delf[DX.id];let got=0,tot=0;const per=[];
   const seen={};
-  r.exam.exercises.forEach((ex,ei)=>{let g=0,t=0;(ex.docs||[]).forEach((d,di)=>d.questions.forEach((q,qi)=>{const p=+q.points||1,ok=DX.ans[ei+'.'+di+'.'+qi]===q.answer;t+=p;if(ok)g+=p;
+  r.exam.exercises.forEach((ex,ei)=>{let g=0,t=0;(ex.docs||[]).forEach((d,di)=>d.questions.forEach((q,qi)=>{const p=+q.points||1,av=DX.ans[ei+'.'+di+'.'+qi],ok=q.kind==='write'?dxWriteOk(av,q.accept):av===q.answer;t+=p;if(ok)g+=p;
     const iid=r.ids&&q.target>=0&&r.ids[q.target];if(iid&&!seen[iid]){seen[iid]=1;const it=S.items.find(x=>x.id===iid);if(it){const at=it.att||(it.att=[]);at.push({d:today(),t:'delf',ok});if(at.length>60)at.splice(0,at.length-60)}}}));per.push({name:ex.title_ko,g,t});got+=g;tot+=t});
   const sc=Math.round((tot?got/tot*25:0)*2)/2;
   (r.tries||(r.tries=[])).push({d:today(),at:timeNow(),score:sc});save();
@@ -3266,7 +3310,9 @@ function dxResult(){
     <div style="text-align:left;margin-top:12px">${per.map(p=>`<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span>${esc(p.name)}</span><b>${p.g} / ${p.t}</b></div>`).join('')}</div></div>
   ${r.exam.exercises.map((ex,ei)=>`<div class="card"><h2>${esc(ex.title_ko)}</h2>${(ex.docs||[]).map((d,di)=>`
     <div class="script"><div class="muted" style="margin-bottom:4px">📜 ${esc(d.kind||'녹음')} 대본</div>${d.lines.map(l=>`<div class="sl"><button class="ib" data-say="${esc(l.fr)}">🔊</button><div><div class="fr">${l.who!=='N'?`<b>${esc(l.who)}:</b> `:''}${esc(l.fr)}</div><div class="muted">${esc(l.ko)}</div></div></div>`).join('')}</div>
-    ${d.questions.map((q,qi)=>{const a=DX.ans[ei+'.'+di+'.'+qi];return `<div class="dq"><b>${esc(q.q_fr)}</b><div class="muted" style="font-size:13px">${esc(q.q_ko)}</div>
+    ${d.questions.map((q,qi)=>{const a=DX.ans[ei+'.'+di+'.'+qi];if(q.kind==='write'){const ok=dxWriteOk(a,q.accept);return `<div class="dq"><b>${esc(q.q_fr)}</b> <span class="muted" style="font-size:12px">✍️ 직접 쓰기</span><div class="muted" style="font-size:13px">${esc(q.q_ko)}</div>
+      <div class="lopt ${ok?'good':'bad'}" style="margin-top:6px">내 답: ${esc(a||'(빈칸)')} ${ok?'✅':'❌'}</div><div style="font-size:13px;margin-top:4px">정답: <b>${esc((q.accept||[])[0]||'')}</b>${(q.accept||[]).length>1?` <span class="muted">(${esc(q.accept.slice(1).join(' · '))}도 정답)</span>`:''}</div>
+      <div style="font-size:13px;margin-top:6px">💡 ${esc(q.explain_ko)}</div></div>`}return `<div class="dq"><b>${esc(q.q_fr)}</b><div class="muted" style="font-size:13px">${esc(q.q_ko)}</div>
       <div class="lopts">${q.options_fr.map((o,oi)=>`<div class="lopt ${oi===q.answer?'good':oi===a?'bad':''}"><b>${'ABC'[oi]}</b> ${esc(o)} <span class="muted" style="font-size:12px">${esc(q.options_ko[oi]||'')}</span>${oi===q.answer?' ✅':oi===a?' ❌ 내 답':''}</div>`).join('')}</div>
       <div style="font-size:13px;margin-top:6px">💡 ${esc(q.explain_ko)}${a===undefined?' <b style="color:var(--bad)">(답 안 함)</b>':''}</div></div>`}).join('')}`).join('')}</div>`).join('')}
   <div class="row"><button class="btn pri" id="dxagain" style="flex:1">🔁 이 시험 다시 보기</button><button class="btn" id="dxback" style="flex:1">테스트 화면으로</button></div>`;
