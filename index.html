@@ -340,13 +340,13 @@ var ttsRun=0;
 // 아이폰 무음 모드에서는 기기 음성(speechSynthesis)이 안 나오지만 오디오 재생은 나와요.
 const lnAudio=new Audio();lnAudio.preload='none';lnAudio.setAttribute('playsinline','');
 const LN_SILENT='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=',lnCache=new Map();
-async function lnClip(fr){
-  if(lnCache.has(fr))return lnCache.get(fr);
+async function lnClip(fr,g){
+  const ck=fr+(g==='f'?'|f':'');if(lnCache.has(ck))return lnCache.get(ck);
   const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
   try{
-    const r=await fetch(TR_URL.replace(/\/translate$/,'/say')+'?v=hq1&q='+encodeURIComponent(fr.slice(0,200)),{headers:{'X-Sync-Token':SYNC.token},signal:c.signal});
+    const r=await fetch(TR_URL.replace(/\/translate$/,'/say')+'?v=hq1'+(g==='f'?'&g=f':'')+'&q='+encodeURIComponent(fr.slice(0,200)),{headers:{'X-Sync-Token':SYNC.token},signal:c.signal});
     if(!r.ok)throw new Error(String(r.status));
-    const u=URL.createObjectURL(await r.blob());lnCache.set(fr,u);return u;
+    const u=URL.createObjectURL(await r.blob());lnCache.set(ck,u);return u;
   }finally{clearTimeout(t)}
 }
 var SV={run:0,done:null};
@@ -357,14 +357,15 @@ function ttsStop(){
 }
 function svPlay(text,rate,who,done,fail){
   ttsStop();const run=SV.run,parts=ttsParts(text);let i=0;SV.done=done||null;
-  const keep=!who;lnAudio.preservesPitch=keep;lnAudio.webkitPreservesPitch=keep;
+  // 남자 목소리 / 여자 목소리: who가 'f' 또는 1이면 여자
+  const g=(who==='f'||who===1)?'f':'m';lnAudio.preservesPitch=true;lnAudio.webkitPreservesPitch=true;
   // 아이폰은 누른 순간에 재생을 시작해야 해서, 빈 소리로 먼저 열어 둬요.
   lnAudio.src=LN_SILENT;lnAudio.play().catch(()=>{});
   const finish=()=>{const d=SV.done;SV.done=null;if(d)d()};
   const bad=()=>{if(run!==SV.run)return;lnAudio.onended=lnAudio.onerror=null;SV.done=null;fail&&fail()};
   const step=()=>{
     if(run!==SV.run)return;if(i>=parts.length)return finish();
-    lnClip(parts[i]).then(u=>{if(run!==SV.run)return;lnAudio.onended=()=>{i++;step()};lnAudio.onerror=bad;lnAudio.src=u;lnAudio.playbackRate=who?rate*0.92:rate;return lnAudio.play()}).catch(bad);
+    lnClip(parts[i],g).then(u=>{if(run!==SV.run)return;lnAudio.onended=()=>{i++;step()};lnAudio.onerror=bad;lnAudio.src=u;lnAudio.playbackRate=rate;return lnAudio.play()}).catch(bad);
   };
   step();
 }
@@ -1153,8 +1154,8 @@ function vTest(){
   const days=savedDays(false);MT.days=MT.days.filter(d=>days.some(([x])=>x===d));
   const nT=S.items.filter(x=>x.added===today()).length;
   $('#view').innerHTML=`${wordCard()}${ONLY_SAY?'':diaryTestCard()}
-  <div class="card" id="mtcard"><h2>${ONLY_SAY?'📝 내가 저장한 표현 시험':'🎧 내가 저장한 표현으로 듣기 평가 (A2)'}</h2>
-    <div class="muted">${ONLY_SAY?'기본은 <b>오늘 저장한 표현 전부</b>예요.':`내가 저장한 표현이 들어간 <b>A2 수준 5~7줄 불어 대화</b>를 듣고, 문제 2~3개를 풀어요. 고르면 <b>바로 정답</b>이 나와요. 기본은 <b>지금까지 저장한 표현 전체</b>(${S.items.length}개)에서 골고루 나오고, 범위를 바꿔 오늘 것이나 고른 날짜만 들을 수도 있어요.`}</div>
+  <div class="card" id="mtcard"><h2>${ONLY_SAY?'📝 내가 저장한 표현 시험':'🎧 내가 저장한 표현으로 듣기 평가 (A1~A2)'}</h2>
+    <div class="muted">${ONLY_SAY?'기본은 <b>오늘 저장한 표현 전부</b>예요.':`내가 저장한 표현이 들어간 <b>A1~A2 수준 5~7줄 불어 대화</b>를 듣고, 쉬운 문제 2~3개를 풀어요. 남자는 남자 목소리, 여자는 여자 목소리로 나와요. 고르면 <b>바로 정답</b>이 나와요. 기본은 <b>지금까지 저장한 표현 전체</b>(${S.items.length}개)에서 골고루 나오고, 범위를 바꿔 오늘 것이나 고른 날짜만 들을 수도 있어요.`}</div>
     ${ONLY_SAY?`<div class="muted" style="margin-top:8px">🇰🇷→🗣️ ${esc(ME.n)}님 시험은 <b>한국어 보고 불어로 말하기</b>로만 나와요.</div>`:''}
     <label class="f">범위</label>
     <div class="seg wrap" data-mk="scope">${ONLY_SAY?'':`<button data-v="all">📚 전체 종합 (${S.items.length})</button>`}<button data-v="today">오늘 (${nT})</button><button data-v="days">📅 날짜 묶기</button><button data-v="week">최근 7일</button>${ONLY_SAY?'<button data-v="all">전체</button>':''}<button data-v="wrong">틀린 것</button></div>
@@ -1962,7 +1963,7 @@ function speakP(text,slow,who){
     let done=false;
     const fin=()=>{if(done)return;done=true;clearTimeout(t);res(Math.max(800,Date.now()-t0))};
     const t=setTimeout(fin,text.length*(slow?150:110)+9000);
-    const device=()=>hasTTS?ttsPlay(text,slow?0.72:S.settings.rate,who,fin):fin();
+    const device=()=>hasTTS?ttsPlay(text,slow?0.72:S.settings.rate,who==='f'||who===1,fin):fin();
     if(syncOn())svPlay(text,svRate(slow),who,fin,device);else device();
   });
 }
@@ -3118,7 +3119,7 @@ async function mxPlay(slow){
   if(!MX||MX.loading)return;const s=S.mini[MX.keys[MX.i]];
   if(MX.playing){MX.run++;ttsStop();MX.playing=false;mxDrawPlay();return}
   const run=++MX.run;MX.playing=true;mxDrawPlay();
-  for(const l of s.lines){if(!MX||MX.run!==run)return;await speakP(l.fr,slow,l.who==='나'?0:1);await sleep(350)}
+  for(const l of s.lines){if(!MX||MX.run!==run)return;await speakP(l.fr,slow,l.sex||(l.who==='나'?'m':'f'));await sleep(350)}
   if(MX&&MX.run===run){MX.playing=false;mxDrawPlay()}
 }
 function mxDrawPlay(){const b=$('#mxplay');if(b)b.textContent=MX.playing?'⏹ 멈추기':'▶ 대화 듣기'}
