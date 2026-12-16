@@ -270,6 +270,13 @@ function gradeKo(ans,correct){
   const ps=(correct||'').split(/[,，\/;·.()（）]|또는/).map(normKo).filter(p=>p.length>=1);
   return ps.some(p=>p===a||st(p)===st(a)||(st(a).length>=2&&(p.includes(st(a))||a.includes(p)&&p.length>=2)));
 }
+// 문장 뜻: 똑같지 않아도 글자가 대부분 같으면 정답 (조사·어미 차이 봐주기)
+function gradeKoS(ans,correct){
+  if(gradeKo(ans,correct))return true;
+  const a=normKo(ans),c=normKo(correct);if(a.length<4||c.length<5)return false;
+  const ps=[c,...(correct||'').split(/[,/;·.()]|또는/).map(normKo).filter(p=>p.length>=4)];
+  return ps.some(p=>1-editDist(a,p)/Math.max(a.length,p.length)>=0.6);
+}
 // 정답 문장에서 내가 놓친 단어 강조
 function diffHtml(ans,correct){
   const mine=new Set(norm(ans,!0).split(' '));
@@ -900,8 +907,11 @@ const TYPES={
   ear:['🎧→🇰🇷 소리 듣고 뜻 적기','불어 소리만 듣고 한국어 뜻 쓰기'],
 };
 // 🔤 단어 시험: 소리만 듣고 뜻 적기 (단어·짧은 표현만)
-var WT={scope:'today',days:[]};
-const isWord=x=>x.kind==='단어'||(x.fr.trim().split(/\s+/).length<=4&&!/[?!.…]\s*$/.test(x.fr.trim()));
+var WT={scope:'today',days:[],kind:'word'};
+const isWordRaw=x=>x.kind==='단어'||(x.fr.trim().split(/\s+/).length<=4&&!/[?!.…]\s*$/.test(x.fr.trim()));
+// 단어 / 문장 / 전부
+const isWord=x=>WT.kind==='all'?true:WT.kind==='sent'?!isWordRaw(x):isWordRaw(x);
+const WKN=()=>WT.kind==='sent'?'문장':WT.kind==='all'?'표현':'단어';
 // 📅 날짜 묶기: 여러 날짜를 눌러서 함께 고르기
 function dayChips(id,days,sel){
   return `<div class="dchips wrap2" id="${id}">${days.map(([d,n])=>`<button class="chip ${sel.includes(d)?'on':''}" data-d="${d}">${sel.includes(d)?'✓ ':''}${dayLabel(d)} <small>${n}</small></button>`).join('')||'<span class="muted">아직 없어요</span>'}</div>
@@ -927,12 +937,15 @@ function wordCard(){
   const W=S.items.filter(isWord),wd=wordDays();
   const nT=W.filter(x=>x.added===today()).length;
   if(!wordCard.set){wordCard.set=1;if(!nT&&wd[0]){WT.scope='days';WT.days=[wd[0][0]]}}
-  return `<div class="card" id="wcard"><h2>🔤 단어 시험</h2>
-    <div class="muted">저장한 단어와 짧은 표현이 나와요. <b>📄 시험지</b>는 불어 30개를 한 장에 보고 한국어 뜻을 한꺼번에 적어요. <b>🎧 소리</b>는 소리만 듣고 하나씩 적어요.</div>
+  const nW=S.items.filter(isWordRaw).length,nA=S.items.length;
+  return `<div class="card" id="wcard"><h2>🔤 단어·문장 시험 · 뜻 적기</h2>
+    <div class="muted">저장한 불어를 보고(또는 듣고) <b>한국어 뜻</b>을 적어요. <b>📄 시험지</b>는 30개를 한 장에 보고 한꺼번에 적어요. <b>🎧 소리</b>는 소리만 듣고 하나씩 적어요.</div>
+    <label class="f">무엇을</label>
+    <div class="seg wrap" id="wkind"><button data-v="word">🔤 단어 (${nW})</button><button data-v="sent">💬 문장 (${nA-nW})</button><button data-v="all">전부 (${nA})</button></div>
     <label class="f">범위</label>
-    <div class="seg wrap" id="wseg"><button data-v="today">오늘 (${nT})</button><button data-v="days">📅 날짜 묶기</button><button data-v="week">최근 7일</button><button data-v="all">전체 단어 (${W.length})</button><button data-v="wrong">틀린 것</button></div>
+    <div class="seg wrap" id="wseg"><button data-v="today">오늘 (${nT})</button><button data-v="days">📅 날짜 묶기</button><button data-v="week">최근 7일</button><button data-v="all">전체 (${W.length})</button><button data-v="wrong">틀린 것</button></div>
     <div id="wdaybox" style="margin-top:8px" class="${WT.scope==='days'?'':'hide'}">${dayChips('wdays',wd,WT.days)}</div>
-    <div class="muted" style="margin-top:8px">고른 단어 <b id="wn"></b>개</div>
+    <div class="muted" style="margin-top:8px">고른 ${WKN()} <b id="wn"></b>개</div>
     <div style="margin-top:8px"><button class="btn pri big" id="wsheet">📄 시험지 30개 (불어 보고 뜻 적기)</button></div>
     <div style="margin-top:8px"><button class="btn big" id="wgo">🎧 소리 듣고 뜻 적기 (하나씩)</button></div></div>`;
 }
@@ -940,11 +953,13 @@ function bindWordCard(){
   const wd=wordDays();
   const sync=()=>{$('#wseg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===WT.scope));$('#wdaybox').classList.toggle('hide',WT.scope!=='days');$('#wn').textContent=wtPool().length};
   const redraw=()=>{$('#wdaybox').innerHTML=dayChips('wdays',wd,WT.days);bindDayChips('wdays',WT.days,wd,redraw);sync()};
+  $('#wkind').onclick=e=>{const b=e.target.closest('button');if(!b)return;WT.kind=b.dataset.v;wordCard.set=1;const y=scrollY;$('#wcard').outerHTML=wordCard();bindWordCard();scrollTo(0,y)};
+  $('#wkind').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===WT.kind));
   $('#wseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;WT.scope=b.dataset.v;if(WT.scope==='days'&&!WT.days.length&&wd[0])WT.days.push(wd[0][0]);redraw()};
   bindDayChips('wdays',WT.days,wd,redraw);
   $('#wgo').onclick=()=>{
     const items=shuffle(wtPool().slice());
-    if(!items.length){toast('이 범위에 단어가 없어요. 범위를 바꿔 보세요');return}
+    if(!items.length){toast('이 범위에 '+WKN()+'이(가) 없어요. 범위를 바꿔 보세요');return}
     T={wrongOnly:false,session:'words',i:0,res:[],qs:items.map(it=>({id:it.id,type:'ear'})),answered:false};render();
   };
   $('#wsheet').onclick=()=>shNew();
@@ -963,7 +978,7 @@ function recAtt(id,ok,t){
 var SH=null;
 function shNew(){
   const pool=wtPool();
-  if(!pool.length){toast('이 범위에 단어가 없어요. 범위를 바꿔 보세요');return}
+  if(!pool.length){toast('이 범위에 '+WKN()+'이(가) 없어요. 범위를 바꿔 보세요');return}
   const last=new Set(SH?.ids||[]);
   // 틀린 것 먼저, 방금 본 장에 없던 것 먼저, 나머지는 섞어서
   const rank=x=>(S.wrong[x.id]?0:2)+(last.has(x.id)?1:0);
@@ -974,17 +989,17 @@ function shDraw(){
   const done=!!SH.res,its=SH.ids.map(byId).filter(Boolean);
   const sc=done?its.filter(x=>SH.res[x.id]).length:0;
   $('#view').innerHTML=`<div class="card">
-    <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>📄 단어 시험지 ${SH.n>1?`· ${SH.n}번째 장`:''}</b><button class="btn sm" id="shq">닫기</button></div>
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>📄 ${WKN()} 시험지 ${SH.n>1?`· ${SH.n}번째 장`:''}</b><button class="btn sm" id="shq">닫기</button></div>
     <div class="muted" style="margin-bottom:8px">${done?`<b style="font-size:20px;color:var(--ink)">${sc} / ${its.length}</b> · 틀린 칸을 눌러 정답을 확인하세요. 비슷하게 썼으면 <b>✓로 바꾸기</b>를 누르세요.`:`불어를 보고 <b>한국어 뜻</b>을 적으세요. 모르면 비워 두세요. 다 적고 맨 아래 <b>채점하기</b>를 누르세요.`}</div>
     <div class="sheet">${its.map((x,i)=>{const ok=done?SH.res[x.id]:null;return `<div class="shrow ${done?(ok?'ok':'no'):''}">
       <div class="shq"><span class="shn">${i+1}</span><span class="fr">${esc(x.fr)}</span><button class="ib" data-say="${esc(x.fr)}" title="듣기">🔊</button></div>
       ${done?`<div class="sha"><span>${ok?'✓':'✗'} ${esc(SH.ans[x.id]||'(빈칸)')}</span>${ok?'':`<button class="btn sm" data-shfix="${x.id}">✓로 바꾸기</button>`}</div><div class="muted" style="font-size:13px">뜻: <b>${esc(x.ko)}</b>${x.pron?` · ${esc(x.pron)}`:''}</div>`
         :`<input type="text" data-sh="${x.id}" value="${esc(SH.ans[x.id]||'')}" placeholder="뜻" autocomplete="off">`}</div>`}).join('')}</div>
-    <div style="margin-top:14px">${done?`<button class="btn pri big" id="shnew">🔀 새로 섞어서 30개</button><div class="muted" style="font-size:12px;margin-top:4px">틀린 단어가 먼저 다시 나와요.</div>`:`<button class="btn pri big" id="shgo">✅ 채점하기</button>`}</div></div>`;
+    <div style="margin-top:14px">${done?`<button class="btn pri big" id="shnew">🔀 새로 섞어서 30개</button><div class="muted" style="font-size:12px;margin-top:4px">틀린 것이 먼저 다시 나와요.</div>`:`<button class="btn pri big" id="shgo">✅ 채점하기</button>`}</div></div>`;
   document.querySelectorAll('[data-sh]').forEach(i=>{i.oninput=()=>{SH.ans[i.dataset.sh]=i.value};i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();const all=[...document.querySelectorAll('[data-sh]')],k=all.indexOf(i);(all[k+1]||$('#shgo')).focus()}}});
   $('#shq').onclick=()=>{if(!done&&Object.values(SH.ans).some(v=>v.trim())&&!confirm('시험지를 닫을까요? 적은 답은 사라져요.'))return;SH=null;render()};
   const g=$('#shgo');if(g)g.onclick=()=>{
-    SH.res={};let cl=0;its.forEach(x=>{const ok=gradeKo(SH.ans[x.id]||'',x.ko);SH.res[x.id]=ok;if(recAtt(x.id,ok,'sheet'))cl++});
+    SH.res={};let cl=0;its.forEach(x=>{const ok=gradeKoS(SH.ans[x.id]||'',x.ko);SH.res[x.id]=ok;if(recAtt(x.id,ok,'sheet'))cl++});
     const sc2=its.filter(x=>SH.res[x.id]).length;
     S.history.push({d:today(),at:timeNow(),s:'sheet',score:sc2,total:its.length,wrong:its.filter(x=>!SH.res[x.id]).map(x=>x.id)});
     save();shDraw();scrollTo(0,0);if(cl)toast(`✨ ${cl}개가 오답노트에서 졸업했어요`);
@@ -1222,7 +1237,7 @@ function vQuestion(){
           <div class="row"><button class="btn" id="selfno" style="flex:1">😓 몰랐어요</button><button class="btn" id="selfok" style="flex:1">😀 말했어요 → 확인</button></div>`}`;
   $('#view').innerHTML=`
   <div class="card">
-    <div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="muted">${T.wrongOnly?'📕 오답 복습':T.session==='mine'?'📝 내 표현 시험':T.session==='words'?'🔤 단어 시험':T.session==='morning'?'☀️ 아침 테스트':'🌙 저녁 테스트'} · ${T.i+1} / ${T.qs.length}</span>
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="muted">${T.wrongOnly?'📕 오답 복습':T.session==='mine'?'📝 내 표현 시험':T.session==='words'?'🔤 단어·문장 시험':T.session==='morning'?'☀️ 아침 테스트':'🌙 저녁 테스트'} · ${T.i+1} / ${T.qs.length}</span>
       <button class="btn sm" id="quit">그만하기</button></div>
     <div class="bar"><i style="width:${T.i/T.qs.length*100}%"></i></div>
     <div class="qtype">${tn}</div>
@@ -1242,7 +1257,7 @@ function vQuestion(){
   function act(){
     if(T.answered)return next();
     if(q.type==='speak'||q.type==='say')return answer(false,{heard:''},'건너뜀');
-    if(q.type==='ear'){const k=gradeKo(a2.value,it.ko);return answer(k,{ko:a2.value,koOk:k,ear:true})}
+    if(q.type==='ear'){const k=gradeKoS(a2.value,it.ko);return answer(k,{ko:a2.value,koOk:k,ear:true})}
     const r=gradeFr(a1.value,it.fr);
     let ok=r.ok,koOk=true;
     if(q.type==='both'){koOk=gradeKo(a2.value,it.ko);ok=ok&&koOk}
@@ -1334,7 +1349,7 @@ function finish(){
 function vResult(){
   const score=T.res.filter(r=>r.ok).length,tot=T.res.length,wrongs=T.res.filter(r=>!r.ok),cleared=T.res.filter(r=>r.cleared);
   $('#view').innerHTML=`
-  <div class="card" style="text-align:center"><div class="muted">${T.wrongOnly?'📕 오답 복습':T.session==='mine'?'📝 내 표현 시험':T.session==='words'?'🔤 단어 시험':T.session==='morning'?'☀️ 아침 테스트':'🌙 저녁 테스트'} 결과</div>
+  <div class="card" style="text-align:center"><div class="muted">${T.wrongOnly?'📕 오답 복습':T.session==='mine'?'📝 내 표현 시험':T.session==='words'?'🔤 단어·문장 시험':T.session==='morning'?'☀️ 아침 테스트':'🌙 저녁 테스트'} 결과</div>
     <div class="score">${score} / ${tot}</div>
     <div>${tot&&score===tot?'완벽해요! Bravo ! 👏':score/tot>=.7?'잘했어요! Très bien !':'괜찮아요, 틀린 건 오답노트에서 다시 봐요 💪'}</div>
     ${cleared.length?`<div class="muted" style="margin-top:6px">✨ ${cleared.length}개가 오답노트에서 졸업했어요 (2번 연속 정답)</div>`:''}
