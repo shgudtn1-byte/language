@@ -1174,7 +1174,6 @@ function vTest(){
       <div style="margin-top:10px"><button class="btn big" id="go">말하기·받아쓰기 시작 (<span id="n"></span>문제)</button></div>
     </details>`}
   </div>
-  ${ONLY_SAY?'':listenCard()}
   ${ONLY_SAY?'':delfCard()}
   ${statsCard()}`;
   const sync=()=>{document.querySelectorAll('.seg[data-mk]').forEach(s=>s.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(MT[s.dataset.mk])===b.dataset.v)));
