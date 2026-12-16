@@ -1153,8 +1153,8 @@ function vTest(){
   const days=savedDays(false);MT.days=MT.days.filter(d=>days.some(([x])=>x===d));
   const nT=S.items.filter(x=>x.added===today()).length;
   $('#view').innerHTML=`${wordCard()}${ONLY_SAY?'':diaryTestCard()}
-  <div class="card" id="mtcard"><h2>${ONLY_SAY?'📝 내가 저장한 표현 시험':'🎧 내가 저장한 표현으로 듣기 평가'}</h2>
-    <div class="muted">${ONLY_SAY?'기본은 <b>오늘 저장한 표현 전부</b>예요.':`내가 저장한 표현이 들어간 <b>5~7줄 불어 대화</b>를 듣고, 쉬운 문제 2~3개를 풀어요. 고르면 <b>바로 정답</b>이 나와요. 기본은 <b>지금까지 저장한 표현 전체</b>(${S.items.length}개)에서 골고루 나오고, 범위를 바꿔 오늘 것이나 고른 날짜만 들을 수도 있어요.`}</div>
+  <div class="card" id="mtcard"><h2>${ONLY_SAY?'📝 내가 저장한 표현 시험':'🎧 내가 저장한 표현으로 듣기 평가 (A2)'}</h2>
+    <div class="muted">${ONLY_SAY?'기본은 <b>오늘 저장한 표현 전부</b>예요.':`내가 저장한 표현이 들어간 <b>A2 수준 5~7줄 불어 대화</b>를 듣고, 문제 2~3개를 풀어요. 고르면 <b>바로 정답</b>이 나와요. 기본은 <b>지금까지 저장한 표현 전체</b>(${S.items.length}개)에서 골고루 나오고, 범위를 바꿔 오늘 것이나 고른 날짜만 들을 수도 있어요.`}</div>
     ${ONLY_SAY?`<div class="muted" style="margin-top:8px">🇰🇷→🗣️ ${esc(ME.n)}님 시험은 <b>한국어 보고 불어로 말하기</b>로만 나와요.</div>`:''}
     <label class="f">범위</label>
     <div class="seg wrap" data-mk="scope">${ONLY_SAY?'':`<button data-v="all">📚 전체 종합 (${S.items.length})</button>`}<button data-v="today">오늘 (${nT})</button><button data-v="days">📅 날짜 묶기</button><button data-v="week">최근 7일</button>${ONLY_SAY?'<button data-v="all">전체</button>':''}<button data-v="wrong">틀린 것</button></div>
