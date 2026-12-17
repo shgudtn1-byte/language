@@ -347,7 +347,7 @@ async function lnClip(fr,g){
   const ck=fr+(g==='f'?'|f':'');if(lnCache.has(ck))return lnCache.get(ck);
   const c=new AbortController(),t=setTimeout(()=>c.abort(),9000);
   try{
-    const r=await fetch(TR_URL.replace(/\/translate$/,'/say')+'?v=hq1'+(g==='f'?'&g=f':'')+'&q='+encodeURIComponent(fr.slice(0,200)),{headers:{'X-Sync-Token':SYNC.token},signal:c.signal});
+    const r=await fetch(TR_URL.replace(/\/translate$/,'/say')+'?v=hq2'+(g==='f'?'&g=f':'')+'&q='+encodeURIComponent(fr.slice(0,200)),{headers:{'X-Sync-Token':SYNC.token},signal:c.signal});
     if(!r.ok)throw new Error(String(r.status));
     const u=URL.createObjectURL(await r.blob());lnCache.set(ck,u);return u;
   }finally{clearTimeout(t)}
