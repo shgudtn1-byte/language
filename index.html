@@ -936,6 +936,28 @@ function wtPool(){
   else if(WT.scope==='wrong')a=a.filter(x=>S.wrong[x.id]);
   return a;
 }
+// 🔁 한 바퀴: 고른 범위를 한 번씩 다 볼 때까지 같은 단어를 다시 내지 않아요.
+// '전체'는 단어마다 x.rd에 몇 바퀴째 봤는지 적어 둬서 앱을 닫거나 다른 기기에서 해도 이어져요. 다른 범위는 앱을 켜 둔 동안만 기억해요.
+// 불어가 똑같은 단어가 두 번 저장돼 있으면 하나로 쳐요.
+var RDM={};
+function rdInfo(mode){
+  const all=WT.scope==='all',key=mode+'-'+WT.kind,mk=key+'|'+WT.scope+(WT.scope==='days'?WT.days.slice().sort().join(','):''),mem=RDM[mk]||(RDM[mk]={});
+  const g=new Map();
+  wtPool().forEach(x=>{const k=normFr(x.fr),n=all?((x.rd||{})[key]||0):(mem[k]||0),o=g.get(k);if(!o)g.set(k,{x,n});else if(n>o.n)o.n=n});
+  const L=[...g.values()],R=L.reduce((m,o)=>Math.max(m,o.n),0);
+  let left=L.filter(o=>o.n<R),round=R;
+  if(!left.length){left=L;round=R+1}
+  return {all,key,mk,round,total:L.length,left:left.map(o=>o.x),fresh:left.length===L.length};
+}
+// 본 것으로 적기 (저장은 부르는 쪽에서)
+function rdMark(rd,id){
+  const it=byId(id);if(!rd||!it)return;const k=normFr(it.fr);
+  if(rd.all)S.items.forEach(x=>{if(normFr(x.fr)===k){x.rd=x.rd||{};x.rd[rd.key]=Math.max(x.rd[rd.key]||0,rd.round)}});
+  else{const m=RDM[rd.mk]||(RDM[rd.mk]={});m[k]=Math.max(m[k]||0,rd.round)}
+}
+// 아직 시험 본 적이 적은 단어부터, 같으면 섞어서
+const rdOrder=(a,t)=>{const c=x=>(x.att||[]).filter(y=>y.t===t).length;return shuffle(a).map(x=>[c(x),x]).sort((p,q)=>p[0]-q[0]).map(p=>p[1])};
+const rdText=r=>`${r.round}바퀴째 · ${r.total}개 중 <b>${r.total-r.left.length}개</b> 봤어요 · 남은 ${r.left.length}개`;
 function wordDays(){const m={};S.items.filter(isWord).forEach(x=>{m[x.added]=(m[x.added]||0)+1});return Object.entries(m).sort((a,b)=>a[0]<b[0]?1:-1)}
 function wordCard(){
   const W=S.items.filter(isWord),wd=wordDays();
@@ -949,22 +971,22 @@ function wordCard(){
     <label class="f">범위</label>
     <div class="seg wrap" id="wseg"><button data-v="today">오늘 (${nT})</button><button data-v="days">📅 날짜 묶기</button><button data-v="week">최근 7일</button><button data-v="all">전체 (${W.length})</button><button data-v="wrong">틀린 것</button></div>
     <div id="wdaybox" style="margin-top:8px" class="${WT.scope==='days'?'':'hide'}">${dayChips('wdays',wd,WT.days)}</div>
-    <div class="muted" style="margin-top:8px">고른 ${WKN()} <b id="wn"></b>개</div>
-    <div style="margin-top:8px"><button class="btn pri big" id="wsheet">📄 시험지 30개 (불어 보고 뜻 적기)</button></div>
-    <div style="margin-top:8px"><button class="btn big" id="wgo">🎧 소리 듣고 뜻 적기 (하나씩)</button></div></div>`;
+    <div class="muted" style="margin-top:8px">고른 ${WKN()} <b id="wn"></b>개 · 다 볼 때까지 <b>겹치지 않게</b> 나와요</div>
+    <div style="margin-top:8px"><button class="btn pri big" id="wsheet">📄 시험지 30개 (불어 보고 뜻 적기)</button><div class="muted" id="wrds" style="font-size:13px;margin-top:4px"></div></div>
+    <div style="margin-top:8px"><button class="btn big" id="wgo">🎧 소리 듣고 뜻 적기 (하나씩)</button><div class="muted" id="wrde" style="font-size:13px;margin-top:4px"></div></div></div>`;
 }
 function bindWordCard(){
   const wd=wordDays();
-  const sync=()=>{$('#wseg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===WT.scope));$('#wdaybox').classList.toggle('hide',WT.scope!=='days');$('#wn').textContent=wtPool().length};
+  const sync=()=>{$('#wseg').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===WT.scope));$('#wdaybox').classList.toggle('hide',WT.scope!=='days');const a=rdInfo('sheet'),b=rdInfo('ear');$('#wn').textContent=a.total;$('#wrds').innerHTML=a.total?rdText(a):'';$('#wrde').innerHTML=b.total?rdText(b):''};
   const redraw=()=>{$('#wdaybox').innerHTML=dayChips('wdays',wd,WT.days);bindDayChips('wdays',WT.days,wd,redraw);sync()};
   $('#wkind').onclick=e=>{const b=e.target.closest('button');if(!b)return;WT.kind=b.dataset.v;wordCard.set=1;const y=scrollY;$('#wcard').outerHTML=wordCard();bindWordCard();scrollTo(0,y)};
   $('#wkind').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===WT.kind));
   $('#wseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;WT.scope=b.dataset.v;if(WT.scope==='days'&&!WT.days.length&&wd[0])WT.days.push(wd[0][0]);redraw()};
   bindDayChips('wdays',WT.days,wd,redraw);
   $('#wgo').onclick=()=>{
-    const items=shuffle(wtPool().slice());
+    const rd=rdInfo('ear'),items=rdOrder(rd.left,'ear');
     if(!items.length){toast('이 범위에 '+WKN()+'이(가) 없어요. 범위를 바꿔 보세요');return}
-    T={wrongOnly:false,session:'words',i:0,res:[],qs:items.map(it=>({id:it.id,type:'ear'})),answered:false};render();
+    T={wrongOnly:false,session:'words',rd,i:0,res:[],qs:items.map(it=>({id:it.id,type:'ear'})),answered:false};render();
   };
   $('#wsheet').onclick=()=>shNew();
   sync();
@@ -981,17 +1003,16 @@ function recAtt(id,ok,t){
 // ---------- 📄 단어 시험지: 30개 한 장 ----------
 var SH=null;
 function shNew(){
-  const pool=wtPool();
-  if(!pool.length){toast('이 범위에 '+WKN()+'이(가) 없어요. 범위를 바꿔 보세요');return}
-  const last=new Set(SH?.ids||[]);
-  // 틀린 것 먼저, 방금 본 장에 없던 것 먼저, 나머지는 섞어서
-  const rank=x=>(S.wrong[x.id]?0:2)+(last.has(x.id)?1:0);
-  const ids=shuffle(pool).sort((a,b)=>rank(a)-rank(b)).slice(0,30).map(x=>x.id);
-  SH={ids:shuffle(ids),ans:{},res:null,n:(SH?.n||0)+1};tab='test';render();scrollTo(0,0);
+  const rd=rdInfo('sheet');
+  if(!rd.left.length){toast('이 범위에 '+WKN()+'이(가) 없어요. 범위를 바꿔 보세요');return}
+  // 이번 바퀴에서 아직 안 본 것만. 마지막 장은 남은 만큼만 나와요
+  const ids=rdOrder(rd.left,'sheet').slice(0,30).map(x=>x.id);
+  SH={ids:shuffle(ids),ans:{},res:null,rd,n:(SH?.n||0)+1};tab='test';render();scrollTo(0,0);
 }
 function shDraw(){
   const done=!!SH.res,its=SH.ids.map(byId).filter(Boolean);
   const sc=done?its.filter(x=>SH.res[x.id]).length:0;
+  const nx=done?rdInfo('sheet'):null,lap=nx&&nx.round>SH.rd.round;
   $('#view').innerHTML=`<div class="card">
     <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>📄 ${WKN()} 시험지 ${SH.n>1?`· ${SH.n}번째 장`:''}</b><button class="btn sm" id="shq">닫기</button></div>
     <div class="muted" style="margin-bottom:8px">${done?`<b style="font-size:20px;color:var(--ink)">${sc} / ${its.length}</b> · 틀린 칸을 눌러 정답을 확인하세요. 비슷하게 썼으면 <b>✓로 바꾸기</b>를 누르세요.`:`불어를 보고 <b>한국어 뜻</b>을 적으세요. 모르면 비워 두세요. 다 적고 맨 아래 <b>채점하기</b>를 누르세요.`}</div>
@@ -999,11 +1020,11 @@ function shDraw(){
       <div class="shq"><span class="shn">${i+1}</span><span class="fr">${esc(x.fr)}</span><button class="ib" data-say="${esc(x.fr)}" title="듣기">🔊</button></div>
       ${done?`<div class="sha"><span>${ok?'✓':'✗'} ${esc(SH.ans[x.id]||'(빈칸)')}</span>${ok?'':`<button class="btn sm" data-shfix="${x.id}">✓로 바꾸기</button>`}</div><div class="muted" style="font-size:13px">뜻: <b>${esc(x.ko)}</b>${x.pron?` · ${esc(x.pron)}`:''}</div>`
         :`<input type="text" data-sh="${x.id}" value="${esc(SH.ans[x.id]||'')}" placeholder="뜻" autocomplete="off">`}</div>`}).join('')}</div>
-    <div style="margin-top:14px">${done?`<button class="btn pri big" id="shnew">🔀 새로 섞어서 30개</button><div class="muted" style="font-size:12px;margin-top:4px">틀린 것이 먼저 다시 나와요.</div>`:`<button class="btn pri big" id="shgo">✅ 채점하기</button>`}</div></div>`;
+    <div style="margin-top:14px">${done?`<button class="btn pri big" id="shnew">${lap?`🔄 ${nx.round}바퀴째 시작 (새로 섞기)`:`다음 장 → ${Math.min(30,nx.left.length)}개`}</button><div class="muted" style="font-size:13px;margin-top:4px">${lap?`🎉 ${nx.total}개를 한 번씩 다 봤어요!`:rdText(nx)}<br>틀린 것만 다시 보려면 범위에서 <b>틀린 것</b>을 고르세요.</div>`:`<button class="btn pri big" id="shgo">✅ 채점하기</button>`}</div></div>`;
   document.querySelectorAll('[data-sh]').forEach(i=>{i.oninput=()=>{SH.ans[i.dataset.sh]=i.value};i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();const all=[...document.querySelectorAll('[data-sh]')],k=all.indexOf(i);(all[k+1]||$('#shgo')).focus()}}});
   $('#shq').onclick=()=>{if(!done&&Object.values(SH.ans).some(v=>v.trim())&&!confirm('시험지를 닫을까요? 적은 답은 사라져요.'))return;SH=null;render()};
   const g=$('#shgo');if(g)g.onclick=()=>{
-    SH.res={};let cl=0;its.forEach(x=>{const ok=gradeKoS(SH.ans[x.id]||'',x.ko);SH.res[x.id]=ok;if(recAtt(x.id,ok,'sheet'))cl++});
+    SH.res={};let cl=0;its.forEach(x=>{const ok=gradeKoS(SH.ans[x.id]||'',x.ko);SH.res[x.id]=ok;if(recAtt(x.id,ok,'sheet'))cl++;rdMark(SH.rd,x.id)});
     const sc2=its.filter(x=>SH.res[x.id]).length;
     S.history.push({d:today(),at:timeNow(),s:'sheet',score:sc2,total:its.length,wrong:its.filter(x=>!SH.res[x.id]).map(x=>x.id)});
     save();shDraw();scrollTo(0,0);if(cl)toast(`✨ ${cl}개가 오답노트에서 졸업했어요`);
@@ -1335,7 +1356,7 @@ function vQuestion(){
 }
 function record(r){
   const it=byId(r.id);if(!it)return;
-  T.res.push(r);
+  T.res.push(r);if(T.session==='words')rdMark(T.rd,r.id);
   const at=it.att||(it.att=[]);at.push({d:today(),t:r.type,ok:!!r.ok});if(at.length>60)at.splice(0,at.length-60);
   if(r.ok){it.right++;const w=S.wrong[r.id];if(w){w.streak=(w.streak||0)+1;if(w.streak>=2){delete S.wrong[r.id];r.cleared=true}}}
   else{it.wrong++;const w=S.wrong[r.id]||{count:0};w.count++;w.streak=0;w.last=today();S.wrong[r.id]=w}
