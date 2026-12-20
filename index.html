@@ -160,7 +160,7 @@ nav button{min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
 .tiles div{background:var(--bg);border-radius:10px;padding:10px;text-align:center}
 .tiles b{display:block;font-size:22px}
-.itg{flex-wrap:wrap;cursor:pointer}.itg:not(.open)>.gbox{display:none}.garr{white-space:nowrap;font-size:12px;color:var(--accent);margin-left:4px}.garr::after{content:' ▾'}.itg.open .garr::after{content:' ▴'}.itg>.t{flex:1 1 0;min-width:0}.itg>.gbox{flex:1 0 100%;box-sizing:border-box;margin-top:0}
+.gvs{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px}.itg{flex-wrap:wrap;cursor:pointer}.itg:not(.open)>.gbox{display:none}.garr{white-space:nowrap;font-size:12px;color:var(--accent);margin-left:4px}.garr::after{content:' ▾'}.itg.open .garr::after{content:' ▴'}.itg>.t{flex:1 1 0;min-width:0}.itg>.gbox{flex:1 0 100%;box-sizing:border-box;margin-top:0}
 .gbox{font-size:13px;line-height:1.5;background:var(--soft);border-radius:10px;padding:7px 10px;margin-top:6px}.gex{display:flex;gap:6px;align-items:flex-start;margin-top:4px}.gex .fr{font-size:14.5px;font-weight:600}
 .tag.vg{color:#fff;font-weight:700}.tag.vg1{background:#2f6fd6}.tag.vg2{background:#1f8a55}.tag.vg3{background:#c2410c}
 .note{font-size:12.5px;color:var(--muted);background:var(--soft);border-radius:8px;padding:4px 8px;margin-top:4px;line-height:1.45}
@@ -887,11 +887,13 @@ async function autoLook(fr,ko,prev){
 // 서버(Claude)가 만든 설명을 표현마다 x.g에 저장해요: {t:문법, f:예문, k:예문 뜻, v:동사 원형, n:군, of:설명을 만든 불어}
 const GRAM_URL=TR_URL.replace(/\/translate$/,'/gram');
 const gKey=t=>normFr(t);
-const gOk=x=>!!(x.g&&x.g.of===gKey(x.fr));
-const gramTag=g=>g&&g.n?`<span class="tag vg vg${g.n}">${g.n}군 동사</span>`:'';
+const gOk=x=>!!(x.g&&x.g.of===gKey(x.fr)&&Array.isArray(x.g.vs));
+// vs: 문장 속 동사 [나온 형태, 원형, 군]. 동사 하나만 저장한 것은 'n군 동사', 문장은 '원형 n군'으로 보여줘요
+const gramTag=g=>!g?'':g.n?`<span class="tag vg vg${g.n}">${g.n}군 동사</span>`:(g.vs||[]).map(([,v,n])=>`<span class="tag vg vg${n}">${esc(v)} ${n}군</span>`).join('');
+const gramVerbs=g=>(g.vs||[]).length?`<div class="gvs">${g.vs.map(([f,v,n])=>`<div><span class="tag vg vg${n}" style="margin-left:0">${n}군</span> ${f.toLowerCase()===v?`<b>${esc(v)}</b>`:`${esc(f)} → <b>${esc(v)}</b>`}</div>`).join('')}</div>`:'';
 function gramHtml(g){
   if(!g||!g.t)return '';
-  return `<div class="gbox"><div>📘 ${esc(g.t)}</div><div class="gex"><button class="ib" data-say="${esc(g.f)}" title="예문 듣기">🔊</button><div><span class="fr">${esc(g.f)}</span><div class="muted">${esc(g.k)}</div></div></div></div>`;
+  return `<div class="gbox"><div>📘 ${esc(g.t)}</div>${gramVerbs(g)}<div class="gex"><button class="ib" data-say="${esc(g.f)}" title="예문 듣기">🔊</button><div><span class="fr">${esc(g.f)}</span><div class="muted">${esc(g.k)}</div></div></div></div>`;
 }
 async function gramFetch(list){
   const c=new AbortController(),tm=setTimeout(()=>c.abort(),90000);
@@ -899,7 +901,7 @@ async function gramFetch(list){
     const r=await fetch(GRAM_URL,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json','X-Sync-Token':SYNC.token},body:JSON.stringify({items:list.map(x=>({fr:x.fr,ko:x.ko||''}))})});
     if(!r.ok)throw new Error('서버 '+r.status);
     const j=await r.json(),out=[];
-    (j.items||[]).forEach(o=>{const x=list[o.i];if(x&&o.gram&&o.ex_fr)out[o.i]={t:o.gram,f:o.ex_fr,k:o.ex_ko||'',v:o.inf||'',n:o.group||0,of:gKey(x.fr)}});
+    (j.items||[]).forEach(o=>{const x=list[o.i];if(x&&o.gram&&o.ex_fr)out[o.i]={t:o.gram,f:o.ex_fr,k:o.ex_ko||'',v:o.inf||'',n:o.group||0,vs:(o.verbs||[]).map(v=>[v.form,v.inf,v.group]),of:gKey(x.fr)}});
     return out;
   }finally{clearTimeout(tm)}
 }
