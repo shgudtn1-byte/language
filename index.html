@@ -160,6 +160,9 @@ nav button{min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
 .tiles div{background:var(--bg);border-radius:10px;padding:10px;text-align:center}
 .tiles b{display:block;font-size:22px}
+.itg{flex-wrap:wrap}.itg>.t{flex:1 1 0;min-width:0}.itg>.gbox{flex:1 0 100%;box-sizing:border-box;margin-top:0}
+.gbox{font-size:13px;line-height:1.5;background:var(--soft);border-radius:10px;padding:7px 10px;margin-top:6px}.gex{display:flex;gap:6px;align-items:flex-start;margin-top:4px}.gex .fr{font-size:14.5px;font-weight:600}
+.tag.vg{color:#fff;font-weight:700}.tag.vg1{background:#2f6fd6}.tag.vg2{background:#1f8a55}.tag.vg3{background:#c2410c}
 .note{font-size:12.5px;color:var(--muted);background:var(--soft);border-radius:8px;padding:4px 8px;margin-top:4px;line-height:1.45}
 .seg.wrap2{flex-wrap:wrap}.seg.wrap2 button{flex:1 1 45%;font-size:14px}
 .gram{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:14px;line-height:1.6}.gram summary{cursor:pointer;font-weight:700;color:var(--accent)}.gram ol{padding-left:18px;margin:8px 0}.gram li{margin-bottom:8px}
@@ -682,6 +685,7 @@ function vAdd(){
     <textarea id="fr" data-fr placeholder="예: Je suis coréen et j'habite à Abidjan."></textarea>
     ${accBar()}
     <div id="art"></div>
+    <div id="gramout"></div>
     <label class="f">한국어 뜻 <span class="muted" style="font-size:12px">(불어를 쓰면 자동으로 찾아줘요)</span></label>
     <input type="text" id="ko" placeholder="예: 나는 한국 사람이고 아비장에 살아요.">
     <div id="kosug"></div>
@@ -702,6 +706,7 @@ function vAdd(){
   fr.oninput=ko.oninput=()=>{if(!draftImg)prev()};
   fr.addEventListener('input',()=>{frTint(fr);clearTimeout(lk.t);lk.t=setTimeout(()=>autoLook(fr,ko,prev),700)});
   fr.addEventListener('blur',()=>{if(fr.value.trim()!==lk.done){clearTimeout(lk.t);autoLook(fr,ko,prev)}});
+  fr.addEventListener('input',()=>gramLive(fr,ko));
   ko.addEventListener('input',()=>{lk.auto=''});
   $('#krgo').onclick=()=>krTranslate(fr,ko,prev);
   $('#kr').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();krTranslate(fr,ko,prev)}};
@@ -714,8 +719,9 @@ function vAdd(){
     const it={id:uid(),fr:f,ko:k,kind:kindOf(f),added:today(),right:0,wrong:0};lk.done='';lk.auto='';
     if(krPick&&krPick.fr===f){it.pron=krPick.pron;it.note=krPick.note}krPick=null;
     if(draftImg)it.img=draftImg;draftImg=null;
+    const gd=GD.c[gBare(f)];if(gd)it.g={...gd,of:gKey(f)};clearTimeout(GD.t);GD.seq++;
     S.items.push(it);
-    save();toast('저장했어요 ✓');vAdd();renderNav();$('#fr').focus();
+    save();setTimeout(gramFill,1500);toast('저장했어요 ✓');vAdd();renderNav();$('#fr').focus();
   };
   $('#sv').onclick=doSave;
   [fr,ko].forEach(el=>el.onkeydown=e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.preventDefault();doSave()}else if(e.key==='Enter'&&el===ko){e.preventDefault();doSave()}});
@@ -752,7 +758,7 @@ async function krTranslate(fr,ko,prev){
     <button class="ib" data-say="${esc(o.fr)}" title="듣기">🔊</button><button class="btn sm" data-kr="${i}">쓰기</button></div>`).join('');
   O.querySelectorAll('[data-kr]').forEach(b=>b.onclick=()=>{
     const o=opts[+b.dataset.kr];krPick=o;clearTimeout(lk.t);lk.seq++;fr.value=o.fr;lk.done=o.fr;ko.value=text;lk.auto='';
-    $('#art').innerHTML='';$('#kosug').innerHTML='';frTint(fr);prev();
+    $('#art').innerHTML='';$('#kosug').innerHTML='';frTint(fr);prev();gramLive(fr,ko);
     O.querySelectorAll('[data-kr]').forEach(x=>{x.textContent=x===b?'✓ 선택':'쓰기';x.classList.toggle('pri',x===b)});
   });
 }
@@ -877,11 +883,79 @@ async function autoLook(fr,ko,prev){
   K.querySelectorAll('[data-ko]').forEach(b=>b.onclick=()=>{ko.value=b.dataset.ko;lk.auto=ko.value;K.querySelectorAll('[data-ko]').forEach(x=>x.classList.toggle('on',x===b));prev()});
   prev();
 }
+// ---------- 📘 문법 한 줄 · 예문 1개 · 동사 군 ----------
+// 서버(Claude)가 만든 설명을 표현마다 x.g에 저장해요: {t:문법, f:예문, k:예문 뜻, v:동사 원형, n:군, of:설명을 만든 불어}
+const GRAM_URL=TR_URL.replace(/\/translate$/,'/gram');
+const gKey=t=>normFr(t);
+const gOk=x=>!!(x.g&&x.g.of===gKey(x.fr));
+const gramTag=g=>g&&g.n?`<span class="tag vg vg${g.n}">${g.n}군 동사</span>`:'';
+function gramHtml(g){
+  if(!g||!g.t)return '';
+  return `<div class="gbox"><div>📘 ${esc(g.t)}</div><div class="gex"><button class="ib" data-say="${esc(g.f)}" title="예문 듣기">🔊</button><div><span class="fr">${esc(g.f)}</span><div class="muted">${esc(g.k)}</div></div></div></div>`;
+}
+async function gramFetch(list){
+  const c=new AbortController(),tm=setTimeout(()=>c.abort(),90000);
+  try{
+    const r=await fetch(GRAM_URL,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json','X-Sync-Token':SYNC.token},body:JSON.stringify({items:list.map(x=>({fr:x.fr,ko:x.ko||''}))})});
+    if(!r.ok)throw new Error('서버 '+r.status);
+    const j=await r.json(),out=[];
+    (j.items||[]).forEach(o=>{const x=list[o.i];if(x&&o.gram&&o.ex_fr)out[o.i]={t:o.gram,f:o.ex_fr,k:o.ex_ko||'',v:o.inf||'',n:o.group||0,of:gKey(x.fr)}});
+    return out;
+  }finally{clearTimeout(tm)}
+}
+// 입력하는 동안: 잠깐 멈추면 바로 밑에 문법·예문·동사 군을 보여줘요
+var GD={t:null,seq:0,c:{}};
+const gBare=t=>gKey(t).replace(ARTRE,'').trim();
+function gramLive(fr,ko){
+  clearTimeout(GD.t);const O=$('#gramout');if(!O)return;
+  const now=fr.value.trim();
+  if(now.length<2||!syncOn()){GD.seq++;O.innerHTML='';return}
+  const hit=GD.c[gBare(now)];if(hit){GD.seq++;O.innerHTML=gramShow(hit);return}
+  O.innerHTML='';const seq=++GD.seq;
+  GD.t=setTimeout(async()=>{
+    const f=fr.value.trim();if(f.length<2||seq!==GD.seq||!$('#gramout'))return;
+    $('#gramout').innerHTML='<div class="muted" style="font-size:13px;margin-top:6px">📘 문법 설명 찾는 중…</div>';
+    let g=null;try{g=(await gramFetch([{fr:f,ko:ko.value.trim()}]))[0]}catch(_){}
+    if(g)GD.c[gBare(f)]=g;
+    if(seq!==GD.seq||!$('#gramout'))return;
+    $('#gramout').innerHTML=g?gramShow(g):'<div class="muted" style="font-size:13px;margin-top:6px">📘 문법 설명을 지금 못 가져왔어요. 저장하면 나중에 자동으로 붙어요.</div>';
+  },1500);
+}
+const gramShow=g=>(g.n?`<div style="margin-top:8px;font-size:15px"><span class="tag vg vg${g.n}" style="margin-left:0;font-size:14px">${g.n}군 동사</span> <b>${esc(g.v)}</b></div>`:'')+gramHtml(g);
+// 이미 저장한 표현: 설명이 없는 것을 12개씩 자동으로 채워요
+var GF={on:false,err:0};
+async function gramFill(){
+  if(GF.on||!syncOn()||GF.err>=3)return;
+  GF.on=true;
+  try{
+    for(;;){
+      if(document.hidden||syncing)break;
+      const list=S.items.filter(x=>!gOk(x)&&!GF['x'+x.id]).reverse().slice(0,12).map(x=>({id:x.id,fr:x.fr,ko:x.ko}));
+      if(!list.length)break;
+      const out=await gramFetch(list);let n=0;
+      list.forEach((q,i)=>{
+        const x=S.items.find(y=>y.id===q.id);
+        if(!out[i]){GF['x'+q.id]=1;return}
+        if(!x||x.fr!==q.fr)return;
+        gramPut(x,out[i]);n++;
+      });
+      if(n){save();if(tab==='add'&&!document.activeElement?.matches?.('#addq'))gramPaint()}
+      GF.err=0;
+    }
+  }catch(_){GF.err++}
+  GF.on=false;
+}
+// 다른 기기에서 같은 표현의 시험 기록이 바뀌었으면 그쪽이 이기도록, 시각은 1만 올려요
+function gramPut(x,g){
+  const k='item:'+x.id;S.stamp=S.stamp||{};
+  stampChanges();x.g=g;S.stamp[k]=(S.stamp[k]||0)+1;if(snap)snap[k]=JSON.stringify(x);
+}
+function gramPaint(){const y=scrollY;if($('#addres')){const sx=$('#addres .dchips')?.scrollLeft||0;$('#addres').innerHTML=addRes();const c=$('#addres .dchips');if(c)c.scrollLeft=sx;bindAddRes()}if($('#findres')){$('#findres').innerHTML=findRes();bindRows()}scrollTo(0,y)}
 function itemRow(x){
   const w=S.wrong[x.id];
-  return `<div class="item">${thumb(x)}
-  <div class="t" data-st="${esc(x.id)}"><div class="fr">${frG(x.fr)}<span class="tag">${x.kind}</span>${(x.att||[]).length?`<span class="tag">📝${x.att.length}</span>`:''}${saidTotal(x.id)?`<span class="tag">🗣️${saidTotal(x.id)}</span>`:''}${w?`<span class="tag" style="color:var(--bad)">✗${w.count}</span>`:''}</div>${x.pron?`<div class="pron">${esc(x.pron)}</div>`:''}${x.note?`<div class="note">💡 ${esc(x.note)}</div>`:''}<div class="muted">${esc(x.ko)} · ${x.added.slice(5).replace('-','/')}</div></div>
-  <button class="ib" data-say="${esc(x.fr)}" title="듣기">🔊</button><button class="delb" data-del="${x.id}" title="이 표현 삭제">🗑️ 삭제</button></div>`;
+  return `<div class="item itg">${thumb(x)}
+  <div class="t" data-st="${esc(x.id)}"><div class="fr">${frG(x.fr)}<span class="tag">${x.kind}</span>${gramTag(x.g)}${(x.att||[]).length?`<span class="tag">📝${x.att.length}</span>`:''}${saidTotal(x.id)?`<span class="tag">🗣️${saidTotal(x.id)}</span>`:''}${w?`<span class="tag" style="color:var(--bad)">✗${w.count}</span>`:''}</div>${x.pron?`<div class="pron">${esc(x.pron)}</div>`:''}${x.note?`<div class="note">💡 ${esc(x.note)}</div>`:''}<div class="muted">${esc(x.ko)} · ${x.added.slice(5).replace('-','/')}</div></div>
+  <button class="ib" data-say="${esc(x.fr)}" title="듣기">🔊</button><button class="delb" data-del="${x.id}" title="이 표현 삭제">🗑️ 삭제</button>${gramHtml(x.g)}</div>`;
 }
 function bindRows(){
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{
@@ -3510,6 +3584,7 @@ async function syncNow(manual){
       if(sig(S)!==before)softRender();
     }
     setSync(done?'ok':'err');
+    if(done)setTimeout(gramFill,800);
     if(done&&inbox.length){await ackInbox(inbox);if(added)toast('새 표현 '+added+'개가 들어왔어요 ✓')}
     if(manual)toast(done?'동기화했어요 ☁️':'동기화 충돌 — 잠시 뒤 다시 해보세요');
   }catch(e){setSync('err');SYNC.lastErr=syncMsg(e);if(manual)toast('동기화 실패: '+syncMsg(e))}
