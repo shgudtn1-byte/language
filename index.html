@@ -160,7 +160,7 @@ nav button{min-width:0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
 .tiles div{background:var(--bg);border-radius:10px;padding:10px;text-align:center}
 .tiles b{display:block;font-size:22px}
-.itg{flex-wrap:wrap}.itg>.t{flex:1 1 0;min-width:0}.itg>.gbox{flex:1 0 100%;box-sizing:border-box;margin-top:0}
+.itg{flex-wrap:wrap;cursor:pointer}.itg:not(.open)>.gbox{display:none}.garr{white-space:nowrap;font-size:12px;color:var(--accent);margin-left:4px}.garr::after{content:' ▾'}.itg.open .garr::after{content:' ▴'}.itg>.t{flex:1 1 0;min-width:0}.itg>.gbox{flex:1 0 100%;box-sizing:border-box;margin-top:0}
 .gbox{font-size:13px;line-height:1.5;background:var(--soft);border-radius:10px;padding:7px 10px;margin-top:6px}.gex{display:flex;gap:6px;align-items:flex-start;margin-top:4px}.gex .fr{font-size:14.5px;font-weight:600}
 .tag.vg{color:#fff;font-weight:700}.tag.vg1{background:#2f6fd6}.tag.vg2{background:#1f8a55}.tag.vg3{background:#c2410c}
 .note{font-size:12.5px;color:var(--muted);background:var(--soft);border-radius:8px;padding:4px 8px;margin-top:4px;line-height:1.45}
@@ -655,7 +655,7 @@ function addRes(){
   if(!days.some(([d])=>d===ADDDAY))ADDDAY=today();
   const list=S.items.filter(x=>x.added===ADDDAY).reverse();
   return `<div class="dchips">${days.map(([d,n])=>`<button class="chip ${d===ADDDAY?'on':''}" data-day="${d}">${dayLabel(d)} <small>${n}</small></button>`).join('')}</div>
-    <div class="muted" style="font-size:13px;margin-bottom:4px">${dayFull(ADDDAY)} 저장한 표현 ${list.length}개 · 표현을 누르면 시험·녹음 기록이 보여요</div>
+    <div class="muted" style="font-size:13px;margin-bottom:4px">${dayFull(ADDDAY)} 저장한 표현 ${list.length}개 · 표현을 누르면 📘 문법 설명과 예문이 나와요</div>
     ${list.length?list.map(itemRow).join(''):'<div class="empty">아직 없어요. 오늘 배운 걸 하나 적어볼까요?</div>'}`;
 }
 function addLog(){
@@ -951,11 +951,18 @@ function gramPut(x,g){
   stampChanges();x.g=g;S.stamp[k]=(S.stamp[k]||0)+1;if(snap)snap[k]=JSON.stringify(x);
 }
 function gramPaint(){const y=scrollY;if($('#addres')){const sx=$('#addres .dchips')?.scrollLeft||0;$('#addres').innerHTML=addRes();const c=$('#addres .dchips');if(c)c.scrollLeft=sx;bindAddRes()}if($('#findres')){$('#findres').innerHTML=findRes();bindRows()}scrollTo(0,y)}
+// 표현을 누르면 그 자리에서 문법 설명이 펼쳐지고, 다시 누르면 접혀요
+const GOPEN=new Set();
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-gr]');if(!b||e.target.closest('button,a,input,select,textarea,[data-pic],.gbox'))return;
+  const id=b.dataset.gr,on=!GOPEN.has(id);on?GOPEN.add(id):GOPEN.delete(id);b.classList.toggle('open',on);
+  const x=byId(id);if(on&&x&&!gOk(x))gramFill();
+});
 function itemRow(x){
   const w=S.wrong[x.id];
-  return `<div class="item itg">${thumb(x)}
-  <div class="t" data-st="${esc(x.id)}"><div class="fr">${frG(x.fr)}<span class="tag">${x.kind}</span>${gramTag(x.g)}${(x.att||[]).length?`<span class="tag">📝${x.att.length}</span>`:''}${saidTotal(x.id)?`<span class="tag">🗣️${saidTotal(x.id)}</span>`:''}${w?`<span class="tag" style="color:var(--bad)">✗${w.count}</span>`:''}</div>${x.pron?`<div class="pron">${esc(x.pron)}</div>`:''}${x.note?`<div class="note">💡 ${esc(x.note)}</div>`:''}<div class="muted">${esc(x.ko)} · ${x.added.slice(5).replace('-','/')}</div></div>
-  <button class="ib" data-say="${esc(x.fr)}" title="듣기">🔊</button><button class="delb" data-del="${x.id}" title="이 표현 삭제">🗑️ 삭제</button>${gramHtml(x.g)}</div>`;
+  return `<div class="item itg ${GOPEN.has(x.id)?'open':''}" data-gr="${esc(x.id)}">${thumb(x)}
+  <div class="t"><div class="fr">${frG(x.fr)}<span class="tag">${x.kind}</span>${gramTag(x.g)}${(x.att||[]).length?`<span class="tag">📝${x.att.length}</span>`:''}${saidTotal(x.id)?`<span class="tag">🗣️${saidTotal(x.id)}</span>`:''}${w?`<span class="tag" style="color:var(--bad)">✗${w.count}</span>`:''}</div>${x.pron?`<div class="pron">${esc(x.pron)}</div>`:''}${x.note?`<div class="note">💡 ${esc(x.note)}</div>`:''}<div class="muted">${esc(x.ko)} · ${x.added.slice(5).replace('-','/')} <span class="garr">📘 문법</span></div></div>
+  <button class="ib" data-say="${esc(x.fr)}" title="듣기">🔊</button><button class="delb" data-del="${x.id}" title="이 표현 삭제">🗑️ 삭제</button>${gramHtml(x.g)||'<div class="gbox muted">📘 '+(syncOn()?'문법 설명을 만드는 중이에요. 잠시 뒤 다시 눌러 주세요.':'☁️ 동기화를 연결하면 문법 설명이 나와요.')+'</div>'}</div>`;
 }
 function bindRows(){
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=e=>{
