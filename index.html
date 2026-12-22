@@ -364,6 +364,13 @@ function ttsStop(){
   try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(_){}
   const d=SV.done;SV.done=null;if(d)d();
 }
+// 배우는 사람이 듣고 따라 할 수 있는 속도: 목소리마다 빠르기가 달라서, 소리 길이를 재서 1초에 12글자쯤으로 맞춰요
+const LN_CPS=12;
+function lnPace(text,rate){
+  const n=(String(text).match(/[\p{L}\p{N}]/gu)||[]).length*1.2;lnAudio.preservesPitch=true;lnAudio.webkitPreservesPitch=true;
+  const set=()=>{const d=lnAudio.duration;const b=d>.2&&isFinite(d)&&n?Math.min(1,Math.max(.6,d*LN_CPS/n)):.8;lnAudio.playbackRate=Math.max(.5,b*rate)};
+  lnAudio.onloadedmetadata=set;set();
+}
 function svPlay(text,rate,who,done,fail){
   ttsStop();const run=SV.run,parts=ttsParts(text);let i=0;SV.done=done||null;
   // 남자 목소리 / 여자 목소리: who가 'f' 또는 1이면 여자
@@ -374,7 +381,7 @@ function svPlay(text,rate,who,done,fail){
   const bad=()=>{if(run!==SV.run)return;lnAudio.onended=lnAudio.onerror=null;SV.done=null;fail&&fail()};
   const step=()=>{
     if(run!==SV.run)return;if(i>=parts.length)return finish();
-    lnClip(parts[i],g).then(u=>{if(run!==SV.run)return;lnAudio.onended=()=>{i++;step()};lnAudio.onerror=bad;lnAudio.src=u;lnAudio.playbackRate=rate;return lnAudio.play()}).catch(bad);
+    lnClip(parts[i],g).then(u=>{if(run!==SV.run)return;lnAudio.onended=()=>{i++;step()};lnAudio.onerror=bad;lnAudio.src=u;lnPace(parts[i],rate);return lnAudio.play()}).catch(bad);
   };
   step();
 }
@@ -1778,7 +1785,7 @@ function lnPlay(x,done){
   if(!syncOn())return fallback();
   // 아이폰은 누른 순간에 재생을 시작해야 해서, 빈 소리로 먼저 열어 둬요.
   lnAudio.onended=lnAudio.onerror=null;lnAudio.src=LN_SILENT;lnAudio.play().catch(()=>{});
-  lnClip(x.fr).then(u=>{if(run!==LN.run)return;lnAudio.onended=end;lnAudio.onerror=fallback;lnAudio.src=u;lnAudio.playbackRate=LN.slow?0.75:1;return lnAudio.play()}).catch(fallback);
+  lnClip(x.fr).then(u=>{if(run!==LN.run)return;lnAudio.onended=end;lnAudio.onerror=fallback;lnAudio.src=u;lnPace(x.fr,LN.slow?0.75:1);return lnAudio.play()}).catch(fallback);
 }
 function lnAll(day){
   if(LN.all){lnStop();return}
