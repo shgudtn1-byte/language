@@ -137,6 +137,7 @@ nav button{min-width:0}
 .toast.on{opacity:1}
 .delb{flex:none;font:inherit;font-size:13px;font-weight:600;padding:7px 10px;border:1px solid var(--bad);border-radius:10px;background:var(--bad-soft);color:var(--bad);cursor:pointer;white-space:nowrap}
 .delb:active{transform:scale(.96)}
+#spdb{position:fixed;right:10px;bottom:78px;z-index:6}#spdb button{font:inherit;cursor:pointer;color:var(--ink);background:var(--card);border:1px solid var(--line)}#spdb .spdo{border-radius:20px;padding:9px 14px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.25);border-color:var(--accent)}.spdp{width:min(300px,calc(100vw - 20px));box-sizing:border-box;background:var(--card);border:1px solid var(--accent);border-radius:16px;padding:12px;box-shadow:0 4px 20px rgba(0,0,0,.35)}.spdr{display:flex;align-items:center;justify-content:space-between;gap:8px}.spdr b{font-size:22px}#spdb .spdr button{padding:12px;border-radius:12px;font-weight:600}.spdc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}#spdb .spdc button{padding:10px 0;border-radius:10px}#spdb .spdc button.on{background:var(--accent);color:#fff}#spdb .spdx{width:100%;padding:8px;border-radius:10px}
 .undob{position:fixed;left:50%;bottom:84px;transform:translateX(-50%) translateY(20px);display:flex;gap:10px;align-items:center;max-width:calc(100vw - 32px);box-sizing:border-box;background:var(--ink);color:var(--bg);padding:8px 8px 8px 16px;border-radius:14px;font-size:14px;opacity:0;pointer-events:none;transition:.2s;z-index:10}
 .undob.on{opacity:1;pointer-events:auto;transform:translateX(-50%)}
 .undob span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -362,15 +363,18 @@ async function lnClip(fr,g){
 }
 var SV={run:0,done:null};
 function ttsStop(){
-  SV.run++;ttsRun++;try{lnAudio.pause();lnAudio.onended=lnAudio.onerror=null}catch(_){}
+  LNP=null;  SV.run++;ttsRun++;try{lnAudio.pause();lnAudio.onended=lnAudio.onerror=null}catch(_){}
   try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel()}catch(_){}
   const d=SV.done;SV.done=null;if(d)d();
 }
 // 배우는 사람이 듣고 따라 할 수 있는 속도: 목소리마다 빠르기가 달라서, 소리 길이를 재서 1초에 12글자쯤으로 맞춰요
 const LN_CPS=12;
+var LNP=null; // 지금 나오는 소리: {b:문장마다 맞춘 기본 빠르기, m:🐢 등 곱하기}
+function lnApply(){if(LNP)lnAudio.defaultPlaybackRate=lnAudio.playbackRate=Math.min(3,Math.max(.5,LNP.b*LNP.m*spd()))}
 function lnPace(text,rate){
   const n=(String(text).match(/[\p{L}\p{N}]/gu)||[]).length*1.2;lnAudio.preservesPitch=true;lnAudio.webkitPreservesPitch=true;
-  const set=()=>{const d=lnAudio.duration;const b=d>.2&&isFinite(d)&&n?Math.min(1,Math.max(.6,d*LN_CPS/n)):.8;lnAudio.defaultPlaybackRate=lnAudio.playbackRate=Math.max(.5,b*rate)};
+  const P=LNP={b:.8,m:rate/spd()};
+  const set=()=>{if(LNP!==P)return;const d=lnAudio.duration;P.b=d>.2&&isFinite(d)&&n?Math.min(1,Math.max(.6,d*LN_CPS/n)):.8;lnApply()};
   lnAudio.onloadedmetadata=lnAudio.ondurationchange=set;set();
 }
 function svPlay(text,rate,who,done,fail){
@@ -387,8 +391,27 @@ function svPlay(text,rate,who,done,fail){
   };
   step();
 }
-// 설정의 말하기 속도 (1 = 보통, 0.7~1.3). 앱의 모든 불어 소리가 이 값을 써요. 🐢 천천히는 여기서 더 느리게
-const spd=()=>Math.min(1.3,Math.max(.7,(S.settings.rate||.95)/.95));
+// 설정의 말하기 속도 (1 = 보통, 0.6~2). 앱의 모든 불어 소리가 이 값을 써요. 🐢 천천히는 여기서 더 느리게
+const spd=()=>Math.min(2,Math.max(.6,(S.settings.rate||.95)/.95));
+const spdX=()=>+spd().toFixed(2)+'배';
+const SPDS=[.6,.7,.8,.9,1,1.1,1.2,1.3,1.4,1.5,1.75,2];
+// 속도 바꾸기: 저장하고, 지금 나오는 소리에도 바로 적용해요
+function spdSet(v){
+  S.settings.rate=+(Math.min(2,Math.max(.6,v))*.95).toFixed(4);save();
+  if(SQ&&SQ.pace)SQ.pace();else if(LNP)lnApply();
+  spdPaint();if($('#rv')){$('#rv').textContent=spdText();if(document.activeElement!==$('#rate'))$('#rate').value=Math.round(spd()*100)}
+  const e=$('#sqest');if(e)e.textContent=sqEstText();
+}
+const spdStep=d=>{const c=+spd().toFixed(2);spdSet(d>0?SPDS.find(x=>x>c+.001)??2:[...SPDS].reverse().find(x=>x<c-.001)??.6)};
+function spdPaint(){
+  let b=$('#spdb');if(!b){b=document.createElement('div');b.id='spdb';document.body.appendChild(b);
+    b.onclick=e=>{const t=e.target.closest('button');if(!t)return;if(t.dataset.sv)spdSet(+t.dataset.sv);else if(t.dataset.sd)spdStep(+t.dataset.sd);else{b.classList.toggle('open');spdPaint()}}}
+  const c=+spd().toFixed(2);
+  b.innerHTML=b.classList.contains('open')?`<div class="spdp"><div class="spdr"><button data-sd="-1" aria-label="조금 느리게">− 느리게</button><b>${spdX()}</b><button data-sd="1" aria-label="조금 빠르게">+ 빠르게</button></div>
+    <div class="spdc">${SPDS.map(x=>`<button data-sv="${x}" class="${Math.abs(x-c)<.001?'on':''}">${x}</button>`).join('')}</div><button class="spdx">닫기</button></div>`
+    :`<button class="spdo" aria-label="말하기 속도">⏩ ${spdX()}</button>`;
+}
+setTimeout(spdPaint,0);
 const svRate=slow=>spd()*(slow?.75:1);
 const devRate=slow=>.95*svRate(slow);
 document.addEventListener('click',()=>{if(!lnAudio.getAttribute('src')){lnAudio.src=LN_SILENT;lnAudio.play().catch(()=>{})}},{capture:true,once:true});
@@ -1575,7 +1598,7 @@ function vResult(){
 // ---------- ▶ 이어서 듣기: 일기 전체 / 그 날 저장한 표현 5번씩 ----------
 // 차에서 화면이 꺼져도 이어지도록, 표현 소리(mp3)를 쉬는 시간까지 넣어 소리 파일 하나로 이어 붙여 틀어요.
 var SQ=null,sqWake=null,SQO={span:1,from:1,to:0,n:5};
-function sqStop(){if(!SQ)return;const q=SQ;SQ=null;ttsStop();lnAudio.ontimeupdate=null;if(q.url)setTimeout(()=>URL.revokeObjectURL(q.url),1000);try{sqWake&&sqWake.release()}catch(_){}sqWake=null;sqPaint()}
+function sqStop(){if(!SQ)return;const q=SQ;SQ=null;ttsStop();lnAudio.ontimeupdate=null;if(q.url)setTimeout(()=>URL.revokeObjectURL(q.url),1000);try{sqWake&&sqWake.release()}catch(_){}sqWake=null;sqPaint();setTimeout(()=>{if(renderLater)softRender()},400)}
 async function sqAwake(){try{const w=await navigator.wakeLock?.request('screen');if(SQ){sqWake&&sqWake!==w&&sqWake.release();sqWake=w}else w&&w.release()}catch(_){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&SQ)sqAwake()});
 // mp3를 프레임 단위로 읽어 정확한 길이를 재고, 이어 붙일 때 방해되는 머리표는 빼요
@@ -1595,7 +1618,7 @@ function sqFrames(a){
   return out;
 }
 const sqLetters=t=>(String(t).match(/[\p{L}\p{N}]/gu)||[]).length*1.2;
-const sqRate=(t,d,m)=>Math.max(.5,Math.min(1,Math.max(.6,d*LN_CPS/(sqLetters(t)||1)))*m);
+const sqBase=(t,d)=>Math.min(1,Math.max(.6,d*LN_CPS/(sqLetters(t)||1)));
 // 소리를 받기 전 예상 시간(초)
 const sqEst=(list,n,gap)=>list.reduce((s,x)=>s+(Math.max(1.3,sqLetters(x.fr)/LN_CPS)+gap)*n,0);
 const sqTime=t=>{t=Math.max(0,Math.round(t));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),c=t%60;return h?`${h}시간 ${m}분`:m>=10?`${m}분`:m?`${m}분${c?` ${c}초`:''}`:`${c}초`};
@@ -1619,10 +1642,10 @@ async function sqStart(key,list,n,slow,gap){
   if(bad)toast(`${bad}개는 소리를 불러오지 못해 건너뛰어요`,3000);
   const parts=[],segs=[];let t=0;const quiet=s=>{const c=Math.round(s/SQ_FR);for(let i=0;i<c;i++)parts.push(SQ_SIL);t+=c*SQ_FR};
   quiet(.5);
-  list.forEach((x,i)=>{const c=clips[i];if(!c)return;const d=c.length*SQ_FR,r=sqRate(x.fr,d,m);
-    for(let k=0;k<n;k++){segs.push({i,k,s:t,e:t+d,r});parts.push(...c);t+=d;quiet(gap)}});
+  list.forEach((x,i)=>{const c=clips[i];if(!c)return;const d=c.length*SQ_FR,b=sqBase(x.fr,d);
+    for(let k=0;k<n;k++){segs.push({i,k,s:t,e:t+d,b});parts.push(...c);t+=d;quiet(gap)}});
   // 남은 시간은 표현마다 다른 읽는 속도까지 넣어 계산해요
-  let rest=0;for(let j=segs.length-1;j>=0;j--){rest+=(segs[j].e-segs[j].s)/segs[j].r+gap;segs[j].left=rest}
+  const calc=()=>{const v=svRate(slow);let rest=0;for(let j=segs.length-1;j>=0;j--){const g=segs[j];g.r=Math.min(3,Math.max(.5,g.b*v));rest+=(g.e-g.s+gap)/g.r;g.left=rest}};calc();
   q.segs=segs;q.load=false;q.url=URL.createObjectURL(new Blob(parts,{type:'audio/mpeg'}));let j=-1;
   const tick=()=>{
     if(SQ!==q)return;const c=lnAudio.currentTime;let w=Math.max(j,0);while(w+1<segs.length&&c>=segs[w+1].s-gap/2)w++;
@@ -1631,7 +1654,8 @@ async function sqStart(key,list,n,slow,gap){
     const moved=w!==j,nw=moved&&(j<0||segs[j].i!==g.i);j=w;q.i=g.i;q.k=g.k;sqPaint(nw);
     if(nw&&'mediaSession' in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:list[g.i].fr,artist:list[g.i].ko||'매일 불어'});
   };
-  lnAudio.preservesPitch=true;lnAudio.webkitPreservesPitch=true;lnAudio.ondurationchange=null;lnAudio.onloadedmetadata=tick;lnAudio.ontimeupdate=tick;
+  q.pace=()=>{calc();tick()};
+  lnAudio.defaultPlaybackRate=1;lnAudio.preservesPitch=true;lnAudio.webkitPreservesPitch=true;lnAudio.ondurationchange=null;lnAudio.onloadedmetadata=tick;lnAudio.ontimeupdate=tick;
   lnAudio.onended=()=>{if(SQ!==q)return;sqStop();toast('끝까지 다 들었어요 👏')};
   lnAudio.onerror=()=>{if(SQ!==q)return;sqStop();toast('소리를 재생하지 못했어요')};
   lnAudio.src=q.url;lnAudio.play().catch(()=>{if(SQ===q){sqStop();toast('한 번 더 눌러 주세요')}});
@@ -1661,13 +1685,14 @@ const sqBtn=(key,idle)=>`<button class="btn sm ${SQ&&SQ.key===key?'on':''}" data
 // 저장 기록: 고른 날(또는 그 날까지 며칠)의 표현 목록 → 고른 번호만
 function sqPool(){const a=shiftD(ADDDAY,1-SQO.span);return S.items.filter(x=>x.added>=a&&x.added<=ADDDAY).reverse().sort((p,q)=>p.added<q.added?1:p.added>q.added?-1:0)}
 function sqPick(){const p=sqPool(),a=Math.min(Math.max(1,SQO.from),p.length||1),b=SQO.to?Math.min(Math.max(a,SQO.to),p.length):p.length;return {p,a,b,list:p.slice(a-1,b)}}
+const sqEstText=()=>sqTime(sqEst(sqPick().list,SQO.n,1.1)/svRate(false));
 function sqPanel(){
   const {p,a,b,list}=sqPick();if(!p.length)return '';
   const num=(v,from)=>p.map((x,i)=>i+1<from?'':`<option value="${i+1}" ${i+1===v?'selected':''}>${i+1}번 · ${esc(x.fr.slice(0,22))}</option>`).join('');
   const sel=(k,v,o)=>`<select data-sqo="${k}">${o.map(([x,l])=>`<option value="${x}" ${x===v?'selected':''}>${l}</option>`).join('')}</select>`;
   return `<div class="sqp"><div class="sqr"><b>🚗 이어 듣기</b>${sel('span',SQO.span,[[1,'이 날만'],[3,'이 날까지 3일'],[7,'이 날까지 7일']])}${sel('n',SQO.n,[[1,'1번씩'],[3,'3번씩'],[5,'5번씩'],[10,'10번씩']])}</div>
     <div class="sqr"><select data-sqo="from" aria-label="처음 번호">${num(a,1)}</select><span>부터</span><select data-sqo="to" aria-label="끝 번호">${num(b,a)}</select><span>까지</span></div>
-    <div class="muted" style="font-size:13px">표현 ${list.length}개 × ${SQO.n}번 · 약 <b>${sqTime(sqEst(list,SQO.n,.9)/svRate(false))}</b></div>
+    <div class="muted" style="font-size:13px">표현 ${list.length}개 × ${SQO.n}번 · 약 <b id="sqest">${sqEstText()}</b></div>
     <div class="sqbar">${sqBtn('day','▶ 전체 듣기')}</div><div id="sqnow"></div></div>`;
 }
 document.addEventListener('change',e=>{
@@ -1781,7 +1806,7 @@ function vWrong(){
 
 // ---------- 목록 + 설정 ----------
 let q='';
-const spdText=()=>{const p=Math.round(spd()*100);return p+'%'+(p===100?' (보통)':p<100?' (느리게)':' (빠르게)')};
+const spdText=()=>spdX()+(spdX()==='1배'?' (보통)':spd()<1?' (느리게)':' (빠르게)');
 const vNow=()=>syncOn()?'서버 음성 (듣고 말하기 탭과 같은 목소리)':(pickVoice()?.name||'기기 기본 음성');
 function vList(){
   const list=S.items.filter(x=>!q||(x.fr+' '+x.ko).toLowerCase().includes(q.toLowerCase())).slice().reverse();
@@ -1791,9 +1816,9 @@ function vList(){
     <div class="muted" style="margin-bottom:8px">지금 쓰는 목소리: <b id="vnow">${vNow()}</b></div>
     <label class="f">서버 음성이 안 될 때 쓸 기기 음성</label><select id="voice"><option value="">자동 (가장 자연스러운 남성 음성)</option>${voices.filter(v=>vScore(v)>=0||v.name===st.voice).map(v=>`<option ${v.name===st.voice?'selected':''} value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select>
     <label class="f">말하기 속도: <b id="rv">${spdText()}</b></label>
-    <input type="range" id="rate" min="70" max="130" step="5" value="${Math.round(spd()*100)}" style="width:100%">
-    <div class="muted" style="display:flex;justify-content:space-between;font-size:12px"><span>🐢 느리게</span><span>보통</span><span>빠르게</span></div>
-    <div class="muted" style="font-size:13px;margin-top:4px">앱의 모든 불어 소리(단어·문장·일기·시험·동사표·이어 듣기)에 똑같이 적용돼요.</div>
+    <input type="range" id="rate" min="60" max="200" step="5" value="${Math.round(spd()*100)}" style="width:100%">
+    <div class="muted" style="display:flex;justify-content:space-between;font-size:12px"><span>🐢 0.6배</span><span>2배 🐇</span></div>
+    <div class="muted" style="font-size:13px;margin-top:4px">앱의 모든 불어 소리(단어·문장·일기·시험·동사표·이어 듣기)에 똑같이 적용돼요. 듣는 중에는 화면 오른쪽 아래 <b>속도 단추</b>로 바로 바꿀 수 있어요.</div>
     <button class="btn sm" id="vtest" style="margin-top:8px;width:100%">🔊 들어 보기</button>
   </div>
   <div class="card"><h2>설정</h2>
@@ -1804,11 +1829,11 @@ function vList(){
   ${syncCard()}`;
   bindSyncCard();
   const c=$('#clrs');if(c)c.onclick=()=>{if(!confirm('예시 문장을 지울까요?'))return;const ids=new Set(S.items.filter(x=>x.sample).map(x=>x.id));S.items=S.items.filter(x=>!x.sample);ids.forEach(i=>delete S.wrong[i]);save();render()};
-  $('#voice').onchange=e=>{st.voice=e.target.value;save();$('#vnow').textContent=vNow();speak('Bonjour, comment allez-vous ?')};
+  $('#voice').onchange=e=>{S.settings.voice=e.target.value;save();$('#vnow').textContent=vNow();speak('Bonjour, comment allez-vous ?')};
   $('#vtest').onclick=()=>speak('Bonjour, comment allez-vous ? Que Dieu vous bénisse.');
-  $('#rate').oninput=e=>{st.rate=+(e.target.value/100*.95).toFixed(4);$('#rv').textContent=spdText();save()};
+  $('#rate').oninput=e=>spdSet(e.target.value/100);
   $('#rate').onchange=()=>speak('Bonjour, comment allez-vous ? Que Dieu vous bénisse.');
-  $('#strict').onchange=e=>{st.strict=e.target.checked;save()};
+  $('#strict').onchange=e=>{S.settings.strict=e.target.checked;save()};
   $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='french-study-'+today()+'.json';a.click()};
   $('#imp').onclick=()=>$('#file').click();
   $('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const d=JSON.parse(t);if(!Array.isArray(d.items))throw 0;if(confirm(`${d.items.length}개 표현으로 덮어쓸까요?`)){S=d;fix();save();render();toast('불러왔어요')}}catch(_){toast('올바른 백업 파일이 아니에요')}})};
@@ -3812,13 +3837,14 @@ async function syncNow(manual){
     if(done)setTimeout(gramFill,800);
     if(done&&inbox.length){await ackInbox(inbox);if(added)toast('새 표현 '+added+'개가 들어왔어요 ✓')}
     if(manual)toast(done?'동기화했어요 ☁️':'동기화 충돌 — 잠시 뒤 다시 해보세요');
+    spdPaint();
   }catch(e){setSync('err');SYNC.lastErr=syncMsg(e);if(manual)toast('동기화 실패: '+syncMsg(e))}
   syncing=false;
   if(syncAgain){syncAgain=false;syncNow()}
 }
 // 입력 중이거나 테스트 중이면 화면을 바로 바꾸지 않아요
 function softRender(){
-  if((T&&!T.done)||(typeof SP!=='undefined'&&SP)||(typeof L!=='undefined'&&L)){renderLater=true;return}
+  if((T&&!T.done)||(typeof SP!=='undefined'&&SP)||(typeof L!=='undefined'&&L)||SQ){renderLater=true;return}
   const a=document.activeElement;if(a&&a.matches&&a.matches('input,textarea')){renderLater=true;return}
   renderLater=false;render();
 }
