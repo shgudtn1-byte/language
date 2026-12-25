@@ -88,7 +88,7 @@ label.f{display:block;font-size:14px;color:var(--muted);margin:10px 0 4px}
 .shrow.ok{border-color:var(--good);background:var(--good-soft)}.shrow.no{border-color:var(--bad);background:var(--bad-soft)}
 .shq{display:flex;align-items:center;gap:6px;margin-bottom:6px}.shq .fr{flex:1;font-weight:600}.shq .ib{font-size:15px;padding:2px}
 .shn{flex:none;min-width:22px;height:22px;border-radius:11px;background:var(--soft);font-size:12px;display:grid;place-items:center;color:var(--muted)}
-.shrow input,.shrow textarea{width:100%;box-sizing:border-box}.shrow textarea{min-height:0;resize:none;display:block}.shko{flex:1;font-weight:600}.shfr{font-size:17px;font-weight:600}.shacc{position:sticky;top:0;z-index:5;background:var(--card);padding:6px 0;margin-bottom:6px}.shacc .accents{margin:0;flex-wrap:nowrap;overflow-x:auto}.shacc .accents button{flex:0 0 auto}
+.shrow input{width:100%;box-sizing:border-box}
 .sha{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:2px}
 .dxstat{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:15px}
 .dxsec{font-variant-numeric:tabular-nums;font-weight:700;color:var(--accent)}
@@ -165,6 +165,7 @@ nav button{min-width:0}
 .vbt.vg1,.vbar .vg1,.vbc .vg1{background:#2f6fd6}.vbt.vg2,.vbar .vg2,.vbc .vg2{background:#1f8a55}.vbt.vg3,.vbar .vg3,.vbc .vg3{background:#c2410c}
 .vbar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;margin:12px 0 4px}.vbr{border-top:1px solid var(--line);padding:8px 0;cursor:pointer}.vbl{display:flex;align-items:center;gap:8px}.vbn{width:24px;text-align:center;color:var(--muted);font-size:13px;flex:none}.vbw{flex:1;min-width:0}.vbw .fr{font-size:16px}.vbm{font-size:13px}.vbc{width:84px;flex:none;text-align:right;font-size:13px}.vbc i{display:block;height:6px;border-radius:3px;background:var(--soft);margin-top:3px;overflow:hidden}.vbc u{display:block;height:100%}
 .gvs{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px}.itg{flex-wrap:wrap;cursor:pointer}.itg:not(.open)>.gbox{display:none}.garr{white-space:nowrap;font-size:12px;color:var(--accent);margin-left:4px}.garr::after{content:' ▾'}.itg.open .garr::after{content:' ▴'}.itg>.t{flex:1 1 0;min-width:0}.itg>.gbox{flex:1 0 100%;box-sizing:border-box;margin-top:0}
+.gbox.fqg{font-size:14.5px;padding:10px 12px;margin-top:8px}.fqr{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}.fqr.ok{border-color:var(--good)}.fqr.no{border-color:var(--bad)}.fqq{display:flex;gap:8px;align-items:center;font-size:18px;margin-bottom:8px}.fqa{display:flex;gap:8px;align-items:stretch}.fqa textarea{flex:1;min-width:0;min-height:0;resize:none}.fqa .btn{white-space:nowrap}.fqfb{margin-top:10px}.shfr{font-size:18px;font-weight:600;margin:4px 0}.shacc{position:sticky;top:0;z-index:5;background:var(--card);padding:6px 0;margin-top:6px}.shacc .accents{margin:0;flex-wrap:nowrap;overflow-x:auto}.shacc .accents button{flex:0 0 auto}
 .gbox{font-size:13px;line-height:1.5;background:var(--soft);border-radius:10px;padding:7px 10px;margin-top:6px}.gex{display:flex;gap:6px;align-items:flex-start;margin-top:4px}.gex .fr{font-size:14.5px;font-weight:600}
 .tag.vg{color:#fff;font-weight:700}.tag.vg1{background:#2f6fd6}.tag.vg2{background:#1f8a55}.tag.vg3{background:#c2410c}
 .note{font-size:12.5px;color:var(--muted);background:var(--soft);border-radius:8px;padding:4px 8px;margin-top:4px;line-height:1.45}
@@ -1071,7 +1072,7 @@ function wordCard(){
     <div id="wdaybox" style="margin-top:8px" class="${WT.scope==='days'?'':'hide'}">${dayChips('wdays',wd,WT.days)}</div>
     <div class="muted" style="margin-top:8px">고른 ${WKN()} <b id="wn"></b>개 · 다 볼 때까지 <b>겹치지 않게</b> 나와요</div>
     <div style="margin-top:8px"><button class="btn pri big" id="wsheet">📄 시험지 30개 (불어 보고 뜻 적기)</button><div class="muted" id="wrds" style="font-size:13px;margin-top:4px"></div></div>
-    <div style="margin-top:8px"><button class="btn pri big" id="wsheetfr">✍️ 시험지 30개 (한국말 보고 불어로 만들기)</button><div class="muted" id="wrdf" style="font-size:13px;margin-top:4px"></div></div>
+    <div style="margin-top:8px"><button class="btn pri big" id="wfr">✍️ 한국말 보고 불어로 만들기 (5개씩)</button><div class="muted" id="wrdf" style="font-size:13px;margin-top:4px"></div></div>
     <div style="margin-top:8px"><button class="btn big" id="wgo">🎧 소리 듣고 뜻 적기 (하나씩)</button><div class="muted" id="wrde" style="font-size:13px;margin-top:4px"></div></div></div>`;
 }
 function bindWordCard(){
@@ -1087,7 +1088,7 @@ function bindWordCard(){
     if(!items.length){toast('이 범위에 '+WKN()+'이(가) 없어요. 범위를 바꿔 보세요');return}
     T={wrongOnly:false,session:'words',rd,i:0,res:[],qs:items.map(it=>({id:it.id,type:'ear'})),answered:false};render();
   };
-  $('#wsheet').onclick=()=>shNew('sheet');$('#wsheetfr').onclick=()=>shNew('sheetfr');
+  $('#wsheet').onclick=()=>shNew();$('#wfr').onclick=()=>fqNew();
   sync();
 }
 // 시험 한 문제 기록 (시험지·일기 시험처럼 T 밖에서 볼 때)
@@ -1099,9 +1100,8 @@ function recAtt(id,ok,t){
   else{it.wrong=(it.wrong||0)+1;const w=S.wrong[id]||{count:0};w.count++;w.streak=0;w.last=today();S.wrong[id]=w}
   return cleared;
 }
-// ---------- 📄 단어 시험지: 30개 한 장 ----------
-// 두 가지: 'sheet' 불어 보고 뜻 적기 / 'sheetfr' 한국말 보고 불어로 만들기
-var SH=null;
+// ---------- ✍️ 한국말 보고 불어로 만들기: 5개를 한 줄로 → 칸마다 정답 + 문법 설명 ----------
+var FQ=null;const FQ_N=5;
 // 불어 채점: 뜻이 똑같이 저장된 다른 표현으로 써도 정답
 function gradeFrS(ans,x){
   if(!String(ans).trim())return {ok:false};
@@ -1109,40 +1109,110 @@ function gradeFrS(ans,x){
   const k=normKo(x.ko),o=S.items.find(y=>y.id!==x.id&&k&&normKo(y.ko)===k&&gradeFr(ans,y.fr).ok);
   return o?{ok:true,note:'이렇게도 맞아요.'}:r;
 }
-function shNew(mode){
-  const rd=rdInfo(mode);
+function fqNew(){
+  const rd=rdInfo('sheetfr');
+  if(!rd.left.length){toast('이 범위에 '+WKN()+'이(가) 없어요. 범위를 바꿔 보세요');return}
+  FQ={ids:rdOrder(rd.left,'sheetfr').slice(0,FQ_N).map(x=>x.id),v:{},a:{},rd};tab='test';render();scrollTo(0,0);
+}
+const fqItems=()=>FQ.ids.map(byId).filter(Boolean);
+function fqRow(x,i){
+  const a=FQ.a[x.id];
+  return `<div class="fqr ${a?(a.ok?'ok':'no'):''}" data-fq="${esc(x.id)}">
+    <div class="fqq"><span class="shn">${i+1}</span><b>${esc(x.ko)}</b></div>
+    <div class="fqa"><textarea data-fr rows="${x.fr.length>30?2:1}" placeholder="불어로" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${a?'disabled':''}>${esc(a?a.v:FQ.v[x.id]||'')}</textarea>${a?'':'<button class="btn pri" data-fqgo>확인</button>'}</div>
+    ${a?fqFb(x,a):''}</div>`;
+}
+function fqDraw(){
+  $('#view').innerHTML=`<div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>✍️ 한국말 보고 불어로 만들기</b><button class="btn sm" id="fqq">닫기</button></div>
+    <div class="muted">답을 쓰고 <b>확인</b>을 누르면 바로 밑에 정답과 📘 문법 설명이 나와요. 모르면 빈칸으로 확인하세요.</div>
+    <div class="shacc" id="fqacc">${accBar()}</div>
+    <div id="fqrows">${fqItems().map(fqRow).join('')}</div><div id="fqend"></div></div>`;
+  $('#fqq').onclick=()=>{fqSave();FQ=null;render();scrollTo(0,0)};
+  const R=$('#fqrows');
+  R.oninput=e=>{const r=e.target.closest('[data-fq]');if(r)FQ.v[r.dataset.fq]=e.target.value};
+  R.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.matches('textarea')){e.preventDefault();fqCheck(e.target.closest('[data-fq]').dataset.fq)}};
+  R.onclick=e=>{const r=e.target.closest('[data-fq]');if(!r)return;
+    if(e.target.closest('[data-fqgo]'))fqCheck(r.dataset.fq);else if(e.target.closest('[data-fqovr]'))fqOver(r.dataset.fq)};
+  fqFoot();
+}
+const fqEl=id=>document.querySelector(`[data-fq="${CSS.escape(id)}"]`);
+function fqPaint(id){const e=fqEl(id),k=fqItems().findIndex(x=>x.id===id);if(e&&k>=0)e.outerHTML=fqRow(byId(id),k)}
+function fqCheck(id){
+  const x=byId(id),e=fqEl(id);if(!x||!e||FQ.a[id])return;
+  const v=e.querySelector('textarea').value,r=gradeFrS(v,x);FQ.a[id]={v,ok:r.ok,note:r.note};
+  if(recAtt(id,r.ok,'sheetfr'))toast('✨ 오답노트에서 졸업했어요');
+  rdMark(FQ.rd,id);if(fqItems().every(y=>FQ.a[y.id]))fqSave();save();fqPaint(id);fqFoot();speak(x.fr);if(!gOk(x))fqGram(x);
+}
+// 비슷하게 맞게 썼을 때: 틀림 기록을 맞음으로 바꿔요
+function fqOver(id){
+  const x=byId(id),a=FQ.a[id];if(!x||!a||a.ok)return;a.ok=true;a.note='';
+  const t=(x.att||[])[(x.att||[]).length-1];if(t&&t.t==='sheetfr')t.ok=true;
+  x.wrong=Math.max(0,(x.wrong||1)-1);x.right=(x.right||0)+1;const w=S.wrong[id];if(w){w.count--;if(w.count<=0)delete S.wrong[id]}
+  const h=FQ.h;if(h){h.score++;h.wrong=h.wrong.filter(y=>y!==id)}
+  save();fqPaint(id);fqFoot();
+}
+// 다 풀었거나 중간에 닫을 때, 푼 만큼 시험 기록에 남겨요
+function fqSave(){
+  const R=Object.entries(FQ.a);if(FQ.h||!R.length)return;
+  FQ.h={d:today(),at:timeNow(),s:'sheetfr',score:R.filter(r=>r[1].ok).length,total:R.length,wrong:R.filter(r=>!r[1].ok).map(r=>r[0])};S.history.push(FQ.h);save();
+}
+function fqFoot(){
+  const its=fqItems(),n=its.filter(x=>FQ.a[x.id]).length,E=$('#fqend');if(!E)return;
+  if(n<its.length){E.innerHTML='';return}
+  $('#fqacc')?.classList.add('hide');
+  const nx=rdInfo('sheetfr'),lap=nx.round>FQ.rd.round;
+  E.innerHTML=`<div style="text-align:center;margin-top:14px"><b style="font-size:24px">${its.filter(x=>FQ.a[x.id].ok).length} / ${its.length}</b><div class="muted" style="font-size:13px;margin:4px 0 8px">${lap?`🎉 ${nx.total}개를 한 번씩 다 봤어요!`:rdText(nx)}</div></div>
+    <button class="btn pri big" id="fqnew">${lap?`🔄 ${nx.round}바퀴째 시작`:`다음 ${Math.min(FQ_N,nx.left.length)}개 →`}</button>`;
+  $('#fqnew').onclick=fqNew;
+}
+function fqFb(x,a){
+  return `<div class="fqfb"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="color:var(--${a.ok?'good':'bad'})">${a.ok?'✓ 정답':'✗ 정답은'}</b>${a.ok?'':'<button class="btn sm" data-fqovr>사실 맞았어요</button>'}</div>
+    <div class="shfr">${a.ok?frG(x.fr):diffHtml(a.v,x.fr)} <button class="ib" data-say="${esc(x.fr)}" title="듣기">🔊</button> <button class="ib" data-say="${esc(x.fr)}" data-slow="1" title="천천히">🐢</button></div>
+    ${x.pron?`<div class="pron">${esc(x.pron)}</div>`:''}${a.note?`<div class="muted">💡 ${esc(a.note)}</div>`:''}</div>
+    <div data-fqg>${fqGramHtml(x)}</div>`;
+}
+const fqGramHtml=x=>gOk(x)?gramHtml(x.g).replace('class="gbox"','class="gbox fqg"'):`<div class="gbox fqg muted">📘 ${!syncOn()?'☁️ 동기화를 연결하면 문법 설명이 나와요.':FQ&&FQ.a[x.id]?.ge?'문법 설명을 지금 못 가져왔어요.':'문법 설명을 만드는 중…'}</div>`;
+// 아직 설명이 없는 표현이면 그 자리에서 만들어 붙여요
+async function fqGram(x){
+  if(!syncOn())return;let g=null;try{g=(await gramFetch([{fr:x.fr,ko:x.ko}]))[0]}catch(_){}
+  const y=S.items.find(i=>i.id===x.id);if(g&&y&&y.fr===x.fr&&!gOk(y)){gramPut(y,g);save()}
+  const e=FQ&&FQ.a[x.id]&&fqEl(x.id);if(!e)return;if(!g)FQ.a[x.id].ge=1;e.querySelector('[data-fqg]').innerHTML=fqGramHtml(y||x);
+}
+// ---------- 📄 단어 시험지: 30개 한 장 ----------
+var SH=null;
+function shNew(){
+  const rd=rdInfo('sheet');
   if(!rd.left.length){toast('이 범위에 '+WKN()+'이(가) 없어요. 범위를 바꿔 보세요');return}
   // 이번 바퀴에서 아직 안 본 것만. 마지막 장은 남은 만큼만 나와요
-  const ids=rdOrder(rd.left,mode).slice(0,30).map(x=>x.id);
-  SH={mode,note:{},ids:shuffle(ids),ans:{},res:null,rd,n:(SH?.n||0)+1};tab='test';render();scrollTo(0,0);
+  const ids=rdOrder(rd.left,'sheet').slice(0,30).map(x=>x.id);
+  SH={ids:shuffle(ids),ans:{},res:null,rd,n:(SH?.n||0)+1};tab='test';render();scrollTo(0,0);
 }
 function shDraw(){
-  const done=!!SH.res,its=SH.ids.map(byId).filter(Boolean),F=SH.mode==='sheetfr';
+  const done=!!SH.res,its=SH.ids.map(byId).filter(Boolean);
   const sc=done?its.filter(x=>SH.res[x.id]).length:0;
-  const nx=done?rdInfo(SH.mode):null,lap=nx&&nx.round>SH.rd.round;
+  const nx=done?rdInfo('sheet'):null,lap=nx&&nx.round>SH.rd.round;
   $('#view').innerHTML=`<div class="card">
-    <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>${F?'✍️':'📄'} ${WKN()} 시험지${F?' · 불어로 만들기':''} ${SH.n>1?`· ${SH.n}번째 장`:''}</b><button class="btn sm" id="shq">닫기</button></div>
-    <div class="muted" style="margin-bottom:8px">${done?`<b style="font-size:20px;color:var(--ink)">${sc} / ${its.length}</b> · 틀린 칸을 눌러 정답을 확인하세요. 비슷하게 썼으면 <b>✓로 바꾸기</b>를 누르세요.`:`${F?'한국말을 보고 <b>불어로</b> 적으세요. 악센트는 아래 글자판을 누르면 들어가요.':'불어를 보고 <b>한국어 뜻</b>을 적으세요.'} 모르면 비워 두세요. 다 적고 맨 아래 <b>채점하기</b>를 누르세요.`}</div>
-    ${F&&!done?`<div class="shacc">${accBar()}</div>`:''}
+    <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>📄 ${WKN()} 시험지 ${SH.n>1?`· ${SH.n}번째 장`:''}</b><button class="btn sm" id="shq">닫기</button></div>
+    <div class="muted" style="margin-bottom:8px">${done?`<b style="font-size:20px;color:var(--ink)">${sc} / ${its.length}</b> · 틀린 칸을 눌러 정답을 확인하세요. 비슷하게 썼으면 <b>✓로 바꾸기</b>를 누르세요.`:`불어를 보고 <b>한국어 뜻</b>을 적으세요. 모르면 비워 두세요. 다 적고 맨 아래 <b>채점하기</b>를 누르세요.`}</div>
     <div class="sheet">${its.map((x,i)=>{const ok=done?SH.res[x.id]:null;return `<div class="shrow ${done?(ok?'ok':'no'):''}">
-      <div class="shq"><span class="shn">${i+1}</span>${F?`<span class="shko">${esc(x.ko)}</span>`:`<span class="fr">${esc(x.fr)}</span>`}${F&&!done?'':`<button class="ib" data-say="${esc(x.fr)}" title="듣기">🔊</button>`}</div>
-      ${done?`<div class="sha"><span>${ok?'✓':'✗'} ${esc(SH.ans[x.id]||'(빈칸)')}</span>${ok?'':`<button class="btn sm" data-shfix="${x.id}">✓로 바꾸기</button>`}</div>${F?`<div class="shfr">${ok?frG(x.fr):diffHtml(SH.ans[x.id]||'',x.fr)}</div>${SH.note[x.id]?`<div class="muted" style="font-size:13px">💡 ${esc(SH.note[x.id])}</div>`:''}${x.pron?`<div class="muted" style="font-size:13px">${esc(x.pron)}</div>`:''}`:`<div class="muted" style="font-size:13px">뜻: <b>${esc(x.ko)}</b>${x.pron?` · ${esc(x.pron)}`:''}</div>`}`
-        :F?`<textarea rows="${x.fr.length>30?2:1}" data-fr data-sh="${x.id}" placeholder="불어로" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(SH.ans[x.id]||'')}</textarea>`:`<input type="text" data-sh="${x.id}" value="${esc(SH.ans[x.id]||'')}" placeholder="뜻" autocomplete="off">`}</div>`}).join('')}</div>
+      <div class="shq"><span class="shn">${i+1}</span><span class="fr">${esc(x.fr)}</span><button class="ib" data-say="${esc(x.fr)}" title="듣기">🔊</button></div>
+      ${done?`<div class="sha"><span>${ok?'✓':'✗'} ${esc(SH.ans[x.id]||'(빈칸)')}</span>${ok?'':`<button class="btn sm" data-shfix="${x.id}">✓로 바꾸기</button>`}</div><div class="muted" style="font-size:13px">뜻: <b>${esc(x.ko)}</b>${x.pron?` · ${esc(x.pron)}`:''}</div>`
+        :`<input type="text" data-sh="${x.id}" value="${esc(SH.ans[x.id]||'')}" placeholder="뜻" autocomplete="off">`}</div>`}).join('')}</div>
     <div style="margin-top:14px">${done?`<button class="btn pri big" id="shnew">${lap?`🔄 ${nx.round}바퀴째 시작 (새로 섞기)`:`다음 장 → ${Math.min(30,nx.left.length)}개`}</button><div class="muted" style="font-size:13px;margin-top:4px">${lap?`🎉 ${nx.total}개를 한 번씩 다 봤어요!`:rdText(nx)}<br>틀린 것만 다시 보려면 범위에서 <b>틀린 것</b>을 고르세요.</div>`:`<button class="btn pri big" id="shgo">✅ 채점하기</button>`}</div></div>`;
   document.querySelectorAll('[data-sh]').forEach(i=>{i.oninput=()=>{SH.ans[i.dataset.sh]=i.value};i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();const all=[...document.querySelectorAll('[data-sh]')],k=all.indexOf(i);(all[k+1]||$('#shgo')).focus()}}});
-  const take=()=>document.querySelectorAll('[data-sh]').forEach(i=>{SH.ans[i.dataset.sh]=i.value}); // 악센트 단추로 넣은 글자까지
-  $('#shq').onclick=()=>{take();if(!done&&Object.values(SH.ans).some(v=>v.trim())&&!confirm('시험지를 닫을까요? 적은 답은 사라져요.'))return;SH=null;render()};
+  $('#shq').onclick=()=>{if(!done&&Object.values(SH.ans).some(v=>v.trim())&&!confirm('시험지를 닫을까요? 적은 답은 사라져요.'))return;SH=null;render()};
   const g=$('#shgo');if(g)g.onclick=()=>{
-    take();SH.res={};let cl=0;its.forEach(x=>{let ok;if(F){const r=gradeFrS(SH.ans[x.id]||'',x);ok=r.ok;if(r.note)SH.note[x.id]=r.note}else ok=gradeKoS(SH.ans[x.id]||'',x.ko);SH.res[x.id]=ok;if(recAtt(x.id,ok,SH.mode))cl++;rdMark(SH.rd,x.id)});
+    SH.res={};let cl=0;its.forEach(x=>{const ok=gradeKoS(SH.ans[x.id]||'',x.ko);SH.res[x.id]=ok;if(recAtt(x.id,ok,'sheet'))cl++;rdMark(SH.rd,x.id)});
     const sc2=its.filter(x=>SH.res[x.id]).length;
-    S.history.push({d:today(),at:timeNow(),s:SH.mode,score:sc2,total:its.length,wrong:its.filter(x=>!SH.res[x.id]).map(x=>x.id)});
+    S.history.push({d:today(),at:timeNow(),s:'sheet',score:sc2,total:its.length,wrong:its.filter(x=>!SH.res[x.id]).map(x=>x.id)});
     save();shDraw();scrollTo(0,0);if(cl)toast(`✨ ${cl}개가 오답노트에서 졸업했어요`);
   };
-  const nw=$('#shnew');if(nw)nw.onclick=()=>shNew(SH.mode);
+  const nw=$('#shnew');if(nw)nw.onclick=shNew;
   document.querySelectorAll('[data-shfix]').forEach(b=>b.onclick=()=>{const id=b.dataset.shfix,it=byId(id);SH.res[id]=true;
-    const a=it.att;if(a&&a.length&&a[a.length-1].t===SH.mode)a[a.length-1].ok=true;it.wrong=Math.max(0,(it.wrong||1)-1);it.right=(it.right||0)+1;
+    const a=it.att;if(a&&a.length&&a[a.length-1].t==='sheet')a[a.length-1].ok=true;it.wrong=Math.max(0,(it.wrong||1)-1);it.right=(it.right||0)+1;
     const w=S.wrong[id];if(w){w.count--;if(w.count<=0)delete S.wrong[id]}
-    const h=S.history[S.history.length-1];if(h&&h.s===SH.mode){h.score++;h.wrong=h.wrong.filter(x=>x!==id)}
+    const h=S.history[S.history.length-1];if(h&&h.s==='sheet'){h.score++;h.wrong=h.wrong.filter(x=>x!==id)}
     save();const y=scrollY;shDraw();scrollTo(0,y)});
 }
 // ---------- 📔 일기 표현 시험: 한국어 보고 불어로 쓰기 (내가 쓴 문장 + 현지 표현) ----------
@@ -1278,6 +1348,7 @@ function mtPool(){
 }
 function vTest(){
   if(SH)return shDraw();
+  if(FQ)return fqDraw();
   if(DQ)return dqDraw();
   if(MX)return mxDraw();
   if(DX)return dxDraw();
@@ -2074,7 +2145,7 @@ function aDay(){
   </div>
 
   <div class="card"><h2>📚 이날의 공부</h2>
-    ${runs.length?runs.map(h=>`<div class="item"><div class="t"><b>${h.s==='morning'?'☀️ 아침 테스트':h.s==='evening'?'🌙 저녁 테스트':h.s==='listen'?'👂 듣기 평가':h.s==='words'?'🔤 단어 시험':h.s==='sheet'?'📄 시험지 (뜻 적기)':h.s==='sheetfr'?'✍️ 시험지 (불어 만들기)':'📕 오답 복습'}</b> <span class="muted">${esc(h.at)}</span>
+    ${runs.length?runs.map(h=>`<div class="item"><div class="t"><b>${h.s==='morning'?'☀️ 아침 테스트':h.s==='evening'?'🌙 저녁 테스트':h.s==='listen'?'👂 듣기 평가':h.s==='words'?'🔤 단어 시험':h.s==='sheet'?'📄 시험지 (뜻 적기)':h.s==='sheetfr'?'✍️ 불어로 만들기':'📕 오답 복습'}</b> <span class="muted">${esc(h.at)}</span>
       <div class="muted">${h.score}/${h.total} 맞음${h.wrong.length?' · 틀린 것: '+h.wrong.map(id=>byId(id)?.fr).filter(Boolean).map(esc).join(', '):''}</div></div></div>`).join('')
       :'<div class="muted">테스트 기록이 없어요.</div>'}
     <h2 style="margin-top:16px">저장한 표현 (${items.length})</h2>
