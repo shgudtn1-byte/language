@@ -370,8 +370,8 @@ function ttsStop(){
 const LN_CPS=12;
 function lnPace(text,rate){
   const n=(String(text).match(/[\p{L}\p{N}]/gu)||[]).length*1.2;lnAudio.preservesPitch=true;lnAudio.webkitPreservesPitch=true;
-  const set=()=>{const d=lnAudio.duration;const b=d>.2&&isFinite(d)&&n?Math.min(1,Math.max(.6,d*LN_CPS/n)):.8;lnAudio.playbackRate=Math.max(.5,b*rate)};
-  lnAudio.onloadedmetadata=set;set();
+  const set=()=>{const d=lnAudio.duration;const b=d>.2&&isFinite(d)&&n?Math.min(1,Math.max(.6,d*LN_CPS/n)):.8;lnAudio.defaultPlaybackRate=lnAudio.playbackRate=Math.max(.5,b*rate)};
+  lnAudio.onloadedmetadata=lnAudio.ondurationchange=set;set();
 }
 function svPlay(text,rate,who,done,fail){
   ttsStop();const run=SV.run,parts=ttsParts(text);let i=0;SV.done=done||null;
@@ -387,7 +387,10 @@ function svPlay(text,rate,who,done,fail){
   };
   step();
 }
-const svRate=slow=>slow?0.75:Math.min(1.25,Math.max(0.7,(S.settings.rate||0.95)/0.95));
+// 설정의 말하기 속도 (1 = 보통, 0.7~1.3). 앱의 모든 불어 소리가 이 값을 써요. 🐢 천천히는 여기서 더 느리게
+const spd=()=>Math.min(1.3,Math.max(.7,(S.settings.rate||.95)/.95));
+const svRate=slow=>spd()*(slow?.75:1);
+const devRate=slow=>.95*svRate(slow);
 document.addEventListener('click',()=>{if(!lnAudio.getAttribute('src')){lnAudio.src=LN_SILENT;lnAudio.play().catch(()=>{})}},{capture:true,once:true});
 // 긴 문장은 문장부호에서 나눠 읽어요 (긴 글에서 소리가 끊기는 브라우저 문제도 막아요)
 function ttsParts(t){
@@ -427,7 +430,7 @@ function speak(text,slow){
 }
 function deviceSpeak(text,slow){
   if(!hasTTS){toast('이 화면에서는 소리가 안 나와요. 맨 위 안내대로 Chrome으로 열어 주세요',4000);window.scrollTo(0,0);return}
-  ttsPlay(text,slow?0.72:S.settings.rate,false);
+  ttsPlay(text,devRate(slow),false);
 }
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
 // 🎤 맥이 아이폰 마이크(연속성 카메라)로 넘어가지 않도록, 이 컴퓨터의 마이크를 직접 골라서 들어요
@@ -1628,7 +1631,7 @@ async function sqStart(key,list,n,slow,gap){
     const moved=w!==j,nw=moved&&(j<0||segs[j].i!==g.i);j=w;q.i=g.i;q.k=g.k;sqPaint(nw);
     if(nw&&'mediaSession' in navigator&&window.MediaMetadata)navigator.mediaSession.metadata=new MediaMetadata({title:list[g.i].fr,artist:list[g.i].ko||'매일 불어'});
   };
-  lnAudio.preservesPitch=true;lnAudio.webkitPreservesPitch=true;lnAudio.onloadedmetadata=tick;lnAudio.ontimeupdate=tick;
+  lnAudio.preservesPitch=true;lnAudio.webkitPreservesPitch=true;lnAudio.ondurationchange=null;lnAudio.onloadedmetadata=tick;lnAudio.ontimeupdate=tick;
   lnAudio.onended=()=>{if(SQ!==q)return;sqStop();toast('끝까지 다 들었어요 👏')};
   lnAudio.onerror=()=>{if(SQ!==q)return;sqStop();toast('소리를 재생하지 못했어요')};
   lnAudio.src=q.url;lnAudio.play().catch(()=>{if(SQ===q){sqStop();toast('한 번 더 눌러 주세요')}});
@@ -1636,7 +1639,7 @@ async function sqStart(key,list,n,slow,gap){
 // 동기화가 없거나 서버 소리가 안 될 때: 기기 음성으로 하나씩
 function sqDevice(q,slow,gap){
   if(!hasTTS){sqStop();toast('소리를 불러오지 못했어요');return}
-  const m=slow?0.72:S.settings.rate;
+  const m=devRate(slow);
   const next=()=>{
     if(SQ!==q)return;if(q.i>=q.list.length){sqStop();toast('끝까지 다 들었어요 👏');return}
     const rest=q.list.slice(q.i);q.left=sqEst(rest,q.n,gap)-q.k*sqEst(rest.slice(0,1),1,gap);sqPaint(q.k===0);let run;SV.done=null;
@@ -1778,6 +1781,7 @@ function vWrong(){
 
 // ---------- 목록 + 설정 ----------
 let q='';
+const spdText=()=>{const p=Math.round(spd()*100);return p+'%'+(p===100?' (보통)':p<100?' (느리게)':' (빠르게)')};
 const vNow=()=>syncOn()?'서버 음성 (듣고 말하기 탭과 같은 목소리)':(pickVoice()?.name||'기기 기본 음성');
 function vList(){
   const list=S.items.filter(x=>!q||(x.fr+' '+x.ko).toLowerCase().includes(q.toLowerCase())).slice().reverse();
@@ -1786,8 +1790,10 @@ function vList(){
   <div class="card" id="voicecard"><h2>🔊 불어 목소리</h2>
     <div class="muted" style="margin-bottom:8px">지금 쓰는 목소리: <b id="vnow">${vNow()}</b></div>
     <label class="f">서버 음성이 안 될 때 쓸 기기 음성</label><select id="voice"><option value="">자동 (가장 자연스러운 남성 음성)</option>${voices.filter(v=>vScore(v)>=0||v.name===st.voice).map(v=>`<option ${v.name===st.voice?'selected':''} value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select>
-    <label class="f">말하기 속도: <span id="rv">${st.rate}</span></label>
-    <input type="range" id="rate" min="0.5" max="1.2" step="0.05" value="${st.rate}" style="width:100%">
+    <label class="f">말하기 속도: <b id="rv">${spdText()}</b></label>
+    <input type="range" id="rate" min="70" max="130" step="5" value="${Math.round(spd()*100)}" style="width:100%">
+    <div class="muted" style="display:flex;justify-content:space-between;font-size:12px"><span>🐢 느리게</span><span>보통</span><span>빠르게</span></div>
+    <div class="muted" style="font-size:13px;margin-top:4px">앱의 모든 불어 소리(단어·문장·일기·시험·동사표·이어 듣기)에 똑같이 적용돼요.</div>
     <button class="btn sm" id="vtest" style="margin-top:8px;width:100%">🔊 들어 보기</button>
   </div>
   <div class="card"><h2>설정</h2>
@@ -1800,8 +1806,8 @@ function vList(){
   const c=$('#clrs');if(c)c.onclick=()=>{if(!confirm('예시 문장을 지울까요?'))return;const ids=new Set(S.items.filter(x=>x.sample).map(x=>x.id));S.items=S.items.filter(x=>!x.sample);ids.forEach(i=>delete S.wrong[i]);save();render()};
   $('#voice').onchange=e=>{st.voice=e.target.value;save();$('#vnow').textContent=vNow();speak('Bonjour, comment allez-vous ?')};
   $('#vtest').onclick=()=>speak('Bonjour, comment allez-vous ? Que Dieu vous bénisse.');
-  $('#rate').oninput=e=>{st.rate=+e.target.value;$('#rv').textContent=st.rate;save()};
-  $('#rate').onchange=()=>speak('Bonjour, comment ça va ?');
+  $('#rate').oninput=e=>{st.rate=+(e.target.value/100*.95).toFixed(4);$('#rv').textContent=spdText();save()};
+  $('#rate').onchange=()=>speak('Bonjour, comment allez-vous ? Que Dieu vous bénisse.');
   $('#strict').onchange=e=>{st.strict=e.target.checked;save()};
   $('#exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:'application/json'}));a.download='french-study-'+today()+'.json';a.click()};
   $('#imp').onclick=()=>$('#file').click();
@@ -1981,11 +1987,11 @@ function lnPlay(x,done){
   const run=++LN.run;lnMark(x.id);ttsStop();mvStopPlay();lnAudio.preservesPitch=true;lnAudio.webkitPreservesPitch=true;
   const end=()=>{if(run!==LN.run)return;lnMark('');done&&done()};
   // 기기 음성은 기계음이 심해서 서버 음성을 먼저 써요. 안 되면 기기 음성으로 읽어요.
-  const fallback=()=>{if(run!==LN.run)return;if(hasTTS)ttsPlay(x.fr,LN.slow?0.72:S.settings.rate,false,end);else{toast('소리를 불러오지 못했어요');end()}};
+  const fallback=()=>{if(run!==LN.run)return;if(hasTTS)ttsPlay(x.fr,devRate(LN.slow),false,end);else{toast('소리를 불러오지 못했어요');end()}};
   if(!syncOn())return fallback();
   // 아이폰은 누른 순간에 재생을 시작해야 해서, 빈 소리로 먼저 열어 둬요.
   lnAudio.onended=lnAudio.onerror=null;lnAudio.src=LN_SILENT;lnAudio.play().catch(()=>{});
-  lnClip(x.fr).then(u=>{if(run!==LN.run)return;lnAudio.onended=end;lnAudio.onerror=fallback;lnAudio.src=u;lnPace(x.fr,LN.slow?0.75:1);return lnAudio.play()}).catch(fallback);
+  lnClip(x.fr).then(u=>{if(run!==LN.run)return;lnAudio.onended=end;lnAudio.onerror=fallback;lnAudio.src=u;lnPace(x.fr,svRate(LN.slow));return lnAudio.play()}).catch(fallback);
 }
 function lnAll(day){
   if(LN.all){lnStop();return}
@@ -2281,7 +2287,7 @@ function speakP(text,slow,who){
     let done=false;
     const fin=()=>{if(done)return;done=true;clearTimeout(t);res(Math.max(800,Date.now()-t0))};
     const t=setTimeout(fin,text.length*(slow?150:110)+9000);
-    const device=()=>hasTTS?ttsPlay(text,slow?0.72:S.settings.rate,who==='f'||who===1,fin):fin();
+    const device=()=>hasTTS?ttsPlay(text,devRate(slow),who==='f'||who===1,fin):fin();
     if(syncOn())svPlay(text,svRate(slow),who,fin,device);else device();
   });
 }
@@ -3927,7 +3933,7 @@ var VB_PAGES={conj:"<!DOCTYPE html>\n<html lang=\"ko\">\n<head>\n<meta charset=\
 // 활용표·4주 플랜의 소리: 기기 음성 대신 앱과 같은 구글 목소리로 읽어요 (기기에 불어 음성이 없으면 소리가 안 났어요)
 function vbSyncOn(){return syncOn()}
 function vbSay(text,rate,done,fail){
-  if(syncOn())return svPlay(text,Math.min(1.5,Math.max(.7,rate/.8)),false,done,fail);
+  if(syncOn())return svPlay(text,rate/.8*spd(),false,done,fail);
   fail();
 }
 const VB_BRIDGE=`<script>(function(){
