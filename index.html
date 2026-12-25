@@ -164,7 +164,7 @@ nav button{min-width:0}
 .tiles b{display:block;font-size:22px}
 .vb3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.vbt{border:0;border-radius:14px;padding:10px 6px;color:#fff;text-align:center;font:inherit;cursor:pointer;line-height:1.35}.vbt b{display:block;font-size:24px}.vbt small{font-size:11.5px}.vbt.on{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--accent)}
 .vbt.vg1,.vbar .vg1,.vbc .vg1{background:#2f6fd6}.vbt.vg2,.vbar .vg2,.vbc .vg2{background:#1f8a55}.vbt.vg3,.vbar .vg3,.vbc .vg3{background:#c2410c}
-.vbar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;margin:12px 0 4px}.vbr{border-top:1px solid var(--line);padding:8px 0;cursor:pointer}.vbl{display:flex;align-items:center;gap:8px}.vbn{width:24px;text-align:center;color:var(--muted);font-size:13px;flex:none}.vbw{flex:1;min-width:0}.vbw .fr{font-size:16px}.vbm{font-size:13px}.vbc{width:84px;flex:none;text-align:right;font-size:13px}.vbc i{display:block;height:6px;border-radius:3px;background:var(--soft);margin-top:3px;overflow:hidden}.vbc u{display:block;height:100%}
+.vbk{flex:none;min-width:24px;text-align:right;color:var(--muted);font-size:12px;padding-top:4px}.vbar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;margin:12px 0 4px}.vbr{border-top:1px solid var(--line);padding:8px 0;cursor:pointer}.vbl{display:flex;align-items:center;gap:8px}.vbn{width:24px;text-align:center;color:var(--muted);font-size:13px;flex:none}.vbw{flex:1;min-width:0}.vbw .fr{font-size:16px}.vbm{font-size:13px}.vbc{width:84px;flex:none;text-align:right;font-size:13px}.vbc i{display:block;height:6px;border-radius:3px;background:var(--soft);margin-top:3px;overflow:hidden}.vbc u{display:block;height:100%}
 .gvs{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px}.itg{flex-wrap:wrap;cursor:pointer}.itg:not(.open)>.gbox{display:none}.garr{white-space:nowrap;font-size:12px;color:var(--accent);margin-left:4px}.garr::after{content:' ▾'}.itg.open .garr::after{content:' ▴'}.itg>.t{flex:1 1 0;min-width:0}.itg>.gbox{flex:1 0 100%;box-sizing:border-box;margin-top:0}
 .gbox.fqg{font-size:14.5px;padding:10px 12px;margin-top:8px}.fqr{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}.fqr.ok{border-color:var(--good)}.fqr.no{border-color:var(--bad)}.fqq{display:flex;gap:8px;align-items:center;font-size:18px;margin-bottom:8px}.fqa{display:flex;gap:8px;align-items:stretch}.fqa textarea{flex:1;min-width:0;min-height:0;resize:none}.fqa .btn{white-space:nowrap}.fqfb{margin-top:10px}.shfr{font-size:18px;font-weight:600;margin:4px 0}.shacc{position:sticky;top:0;z-index:5;background:var(--card);padding:6px 0;margin-top:6px}.shacc .accents{margin:0;flex-wrap:nowrap;overflow-x:auto}.shacc .accents button{flex:0 0 auto}
 .gbox{font-size:13px;line-height:1.5;background:var(--soft);border-radius:10px;padding:7px 10px;margin-top:6px}.gex{display:flex;gap:6px;align-items:flex-start;margin-top:4px}.gex .fr{font-size:14.5px;font-weight:600}
@@ -3991,7 +3991,7 @@ annuler=취소하다|contacter=연락하다|entourer=동그라미 치다|s'organ
 proposer=제안하다|continuer=계속하다|retourner=돌아가다|chauffer=데우다|mettre=놓다, 입다|ouvrir=열다|fermer=닫다|dormir=자다|sortir=나가다|arriver=도착하다|montrer=보여주다|tomber=넘어지다|monter=올라가다|perdre=잃다|connaître=알다(사람·장소)|réussir=성공하다|remplir=채우다|grandir=자라다|guérir=낫다|espérer=희망하다|essayer=해 보다
 gagner=이기다, 벌다|louer=빌리다, 찬양하다|laver=씻다|se laver=몸을 씻다|se coucher=잠자리에 들다|se reposer=쉬다|marcher=걷다|chanter=노래하다|danser=춤추다|cuisiner=요리하다|servir=섬기다, 대접하다|y avoir=~이 있다|s'en aller=가 버리다`.split(/[|\n]/).forEach(t=>{const i=t.indexOf('=');VB_KO[t.slice(0,i)]=t.slice(i+1)});
 var vbKoC=(()=>{try{return JSON.parse(lsGet('frstudy.vbKo')||'{}')}catch(_){return {}}})(),vbG=0,vbAll=false;
-const vbOpen=new Set();
+const vbOpen=new Set(),vbFull=new Set(); // 펼친 동사 / 문장을 모두 펼친 동사 ('t:'=먼저 외울 동사, 'a:'=전체 표)
 const vbKo=v=>VB_KO[v]||vbKoC[v]||(S.items.find(x=>normFr(x.fr)===v)||{}).ko||'';
 function myVerbs(){
   const m={};let sent=0;
@@ -4003,11 +4003,13 @@ function myVerbs(){
   }
   return {sent,list:Object.values(m).sort((a,b)=>b.c-a.c||a.v.localeCompare(b.v,'fr'))};
 }
-function vbRow(o,i,mx){
-  const on=vbOpen.has(o.v);
-  return `<div class="vbr" data-vr="${esc(o.v)}"><div class="vbl"><span class="vbn">${i+1}</span><div class="vbw"><b class="fr">${esc(o.v)}</b> <span class="tag vg vg${o.n}" style="margin-left:2px">${o.n}군</span><div class="muted vbm" data-vm="${esc(o.v)}">${esc(vbKo(o.v))}</div></div><div class="vbc"><b>${o.c}번</b><i><u class="vg${o.n}" style="width:${Math.max(4,o.c/mx*100)}%"></u></i></div><button class="ib" data-say="${esc(o.v)}" title="듣기">🔊</button></div>
+function vbRow(o,i,mx,w){
+  const key=w+':'+o.v,on=vbOpen.has(key),full=vbFull.has(key),xs=[...new Set(o.x)].reverse(),more=xs.length-5;
+  const btn=more>0?`<button class="btn sm" data-vf="${esc(key)}" style="width:100%;margin-top:8px">${full?'▴ 접기 (5개만 보기)':`▾ 나머지 ${more}개 모두 펼치기`}</button>`:'';
+  return `<div class="vbr" data-vr="${esc(key)}"><div class="vbl"><span class="vbn">${i+1}</span><div class="vbw"><b class="fr">${esc(o.v)}</b> <span class="tag vg vg${o.n}" style="margin-left:2px">${o.n}군</span><div class="muted vbm" data-vm="${esc(o.v)}">${esc(vbKo(o.v))}</div></div><div class="vbc"><b>${o.c}번</b><i><u class="vg${o.n}" style="width:${Math.max(4,o.c/mx*100)}%"></u></i></div><button class="ib" data-say="${esc(o.v)}" title="듣기">🔊</button></div>
     ${on?`<div class="gbox"><div>🔀 내 표현에 나온 모양: ${Object.entries(o.f).sort((a,b)=>b[1]-a[1]).slice(0,10).map(([f,c])=>`<b>${esc(f)}</b>${c>1?' '+c+'번':''}`).join(' · ')}</div>
-      ${o.x.slice().reverse().slice(0,5).map(x=>`<div class="gex"><button class="ib" data-say="${esc(x.fr)}" title="듣기">🔊</button><div><span class="fr">${esc(x.fr)}</span><div class="muted">${esc(x.ko)}</div></div></div>`).join('')}${o.x.length>5?`<div class="muted" style="margin-top:4px">이 밖에 ${o.x.length-5}개 더 있어요</div>`:''}</div>`:''}</div>`;
+      <div class="muted" style="margin-top:6px">이 동사가 나온 내 표현 <b>${xs.length}개</b></div>${full?btn:''}
+      ${(full?xs:xs.slice(0,5)).map((x,k)=>`<div class="gex">${full?`<span class="vbk">${k+1}</span>`:''}<button class="ib" data-say="${esc(x.fr)}" title="듣기">🔊</button><div><span class="fr">${esc(x.fr)}</span><div class="muted">${esc(x.ko)}</div></div></div>`).join('')}${btn}</div>`:''}</div>`;
 }
 function vMyVerbs(){
   const {sent,list}=myVerbs(),tot=list.reduce((a,o)=>a+o.c,0),by=n=>list.filter(o=>o.n===n),occ=n=>by(n).reduce((a,o)=>a+o.c,0);
@@ -4023,17 +4025,19 @@ function vMyVerbs(){
     <div class="muted" style="font-size:12px">나온 횟수 비율: ${G.map(([n])=>`${n}군 ${Math.round(occ(n)/tot*100)}%`).join(' · ')}</div></div>
   <div class="card"><h2>🔥 먼저 외울 동사 ${top.length}개</h2>
     <div class="muted" style="font-size:13px;margin-bottom:6px">이 ${top.length}개가 내 표현에 나온 동사의 <b>${Math.round(topc/tot*100)}%</b>를 차지해요. 누르면 내 문장이 나와요.</div>
-    ${top.map((o,i)=>vbRow(o,i,mx)).join('')}</div>
+    ${top.map((o,i)=>vbRow(o,i,mx,'t')).join('')}</div>
   <div class="card" id="vball"><h2>📋 동사 전체 표</h2>
     <div class="dchips" style="flex-wrap:wrap">${[[0,'전체',list.length],...G.map(([n])=>[n,n+'군',by(n).length])].map(([n,l,c])=>`<button class="chip ${vbG===n?'on':''}" data-vg="${n}">${l} <small>${c}</small></button>`).join('')}</div>
     <div class="muted" style="font-size:13px;margin:4px 0 6px">많이 나온 순서예요. 5번 이상 나온 ${must}개는 확실하게 외워 두면 좋아요.</div>
-    ${show.map((o,i)=>vbRow(o,i,mx)).join('')}
+    ${show.map((o,i)=>vbRow(o,i,mx,'a')).join('')}
     ${cur.length>20?`<button class="btn" id="vbmore" style="width:100%;margin-top:10px">${vbAll?'접기':`나머지 ${cur.length-20}개 더 보기`}</button>`:''}
     ${wait?`<div class="muted" style="font-size:12px;margin-top:8px">⏳ 아직 동사를 찾지 않은 표현이 ${wait}개 있어요. 자동으로 채워져요.</div>`:''}</div>`}`;
   const V=$('#view'),re=()=>{const y=scrollY;vMyVerbs();scrollTo(0,y)};
   V.querySelectorAll('[data-vb]').forEach(b=>b.onclick=()=>{vbSub=b.dataset.vb;try{localStorage.setItem('frstudy.vbSub',vbSub)}catch(_){}vVerbs()});
   V.querySelectorAll('[data-vg]').forEach(b=>b.onclick=()=>{const n=+b.dataset.vg,tile=b.classList.contains('vbt');vbG=tile&&vbG===n?0:n;vbAll=false;re();if(tile&&vbG)$('#vball').scrollIntoView({behavior:'smooth'})});
   V.querySelectorAll('[data-vr]').forEach(r=>r.onclick=e=>{if(e.target.closest('button,.gbox'))return;const v=r.dataset.vr;vbOpen.has(v)?vbOpen.delete(v):vbOpen.add(v);re()});
+  V.querySelectorAll('[data-vf]').forEach(b=>b.onclick=()=>{const k=b.dataset.vf,was=vbFull.has(k);was?vbFull.delete(k):vbFull.add(k);re();
+    if(was)V.querySelector(`[data-vr="${CSS.escape(k)}"]`)?.scrollIntoView({block:'start'})});
   const mo=$('#vbmore');if(mo)mo.onclick=()=>{vbAll=!vbAll;re()};
   vbFillKo(show.concat(top).map(o=>o.v));
 }
