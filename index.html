@@ -170,7 +170,7 @@ nav button{min-width:0}
 .gbox.fqg{font-size:14.5px;padding:10px 12px;margin-top:8px}.fqr{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}.fqr.ok{border-color:var(--good)}.fqr.no{border-color:var(--bad)}.fqq{display:flex;gap:8px;align-items:center;font-size:18px;margin-bottom:8px}.fqa{display:flex;gap:8px;align-items:stretch}.fqa textarea{flex:1;min-width:0;min-height:0;resize:none}.fqa .btn{white-space:nowrap}.fqfb{margin-top:10px}.shfr{font-size:18px;font-weight:600;margin:4px 0}.shacc{position:sticky;top:0;z-index:5;background:var(--card);padding:6px 0;margin-top:6px}.shacc .accents{margin:0;flex-wrap:nowrap;overflow-x:auto}.shacc .accents button{flex:0 0 auto}
 .gbox{font-size:13px;line-height:1.5;background:var(--soft);border-radius:10px;padding:7px 10px;margin-top:6px}.gex{display:flex;gap:6px;align-items:flex-start;margin-top:4px}.gex .fr{font-size:14.5px;font-weight:600}
 .tag.vg{color:#fff;font-weight:700}.tag.vg1{background:#2f6fd6}.tag.vg2{background:#1f8a55}.tag.vg3{background:#c2410c}
-.seg.wrs{flex-wrap:wrap}.seg.wrs button{flex:1 1 30%;font-size:15px;white-space:nowrap;padding:9px 4px}.wrr{border-top:1px solid var(--line);padding:10px 4px;cursor:pointer}.wrr .fr{font-size:17px;font-weight:600;line-height:1.35}.wrr:not(.open) .wrg,.wrhide .wrr:not(.open) .wrf{display:none}.wrp{margin-top:14px;padding:5px 10px;border-radius:8px;background:var(--soft);font-size:14px}
+.seg.wrs{flex-wrap:wrap}.seg.wrs button{flex:1 1 30%;font-size:15px;white-space:nowrap;padding:9px 4px}.wrq{display:flex;gap:6px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.wrq:first-of-type{border-top:0}.wrd{margin:0 0 10px}.wrd summary{cursor:pointer;color:var(--accent);font-size:14px;padding:4px 0 8px}.wrr{border-top:1px solid var(--line);padding:10px 4px;cursor:pointer}.wrr .fr{font-size:17px;font-weight:600;line-height:1.35}.wrr:not(.open) .wrg,.wrhide .wrr:not(.open) .wrf{display:none}.wrp{margin-top:14px;padding:5px 10px;border-radius:8px;background:var(--soft);font-size:14px}
 .note{font-size:12.5px;color:var(--muted);background:var(--soft);border-radius:8px;padding:4px 8px;margin-top:4px;line-height:1.45}
 .seg.wrap2{flex-wrap:wrap}.seg.wrap2 button{flex:1 1 45%;font-size:14px}
 .gram{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:14px;line-height:1.6}.gram summary{cursor:pointer;font-weight:700;color:var(--accent)}.gram ol{padding-left:18px;margin:8px 0}.gram li{margin-bottom:8px}
@@ -1920,19 +1920,22 @@ function vWrite(){
 }
 function wrOpen(n,t){sqStop();WR.n=n;WR.tab=t||'l';WR.open.clear();vWrite();scrollTo(0,0)}
 function wrHome(d){
-  let a=0,b=0;const rows=d.s.map(s=>{const [x,y]=wrCount(s,'s');a+=x;b+=y;return `<div class="item" data-wo="${s.n}" style="cursor:pointer"><span style="font-size:28px">${s.e}</span><div class="t"><b>${s.n}. ${esc(s.t)}</b><div class="muted" style="font-size:13px">${esc(s.l)} · 외운 문장 ${x} / ${y}${((S.wr[s.n]||{}).my||{}).t?' · 📝 내 편지 있음':''}</div><div class="bar" style="margin:6px 0 0"><i style="width:${x/y*100}%;background:var(--good)"></i></div></div><span class="muted">›</span></div>`}).join('');
+  let a=0,b=0;const rows=d.s.map(s=>{const [x,y]=wrCount(s,'s');a+=x;b+=y;return `<div class="item" data-wo="${s.n}" style="cursor:pointer"><span style="font-size:28px">${s.e}</span><div class="t"><b>${s.n}. ${esc(s.t)}</b><div class="muted" style="font-size:13px">${esc(s.l)} · 외운 문장 ${x} / ${y}${((S.wr[s.n]||{}).my||{}).t?' · 📝 내 편지 있음':''}</div><div class="bar" style="margin:6px 0 0"><i style="width:${x/y*100}%;background:var(--good)"></i></div></div><span class="muted">›</span></div><details class="wrd"><summary>📋 문제와 해석 보기</summary>${wrQs(s)}</details>`}).join('');
   $('#view').innerHTML=dySwitch()+`<div class="card"><h2>✍️ DELF 작문 · 상황 ${d.s.length}개</h2>
     <div class="muted">한 상황씩 순서대로 해요: 📄 편지 읽고 듣기 → 📘 문법 → 🧩 숙어·단어 → ✍️ 외우기 → 📝 내 편지 쓰기.</div>
     <div style="margin-top:8px">외운 문장 <b>${a} / ${b}</b> <span class="muted" style="font-size:13px">(힌트 없이 2번 이어서 맞히면 외운 것으로 세요)</span></div></div><div class="card">${rows}</div>`;
   $('#view').querySelectorAll('[data-wo]').forEach(r=>r.onclick=()=>wrOpen(+r.dataset.wo));
 }
+// 📋 문제: 한 문장마다 한국어·영어 해석. (e) 같은 괄호는 소리 낼 때 빼요
+const wrSayQ=t=>t.replace(/\((?:e|s|elle)\)/g,'');
+const wrQs=s=>(s.qs||[[s.q[0],s.q[1],'']]).map(x=>`<div class="wrq"><div style="flex:1;min-width:0"><div class="fr">${esc(x[0])}</div><div>${esc(x[1])}</div>${x[2]?wrEn(x[2]):''}</div><div style="flex:none">${wrBtns(wrSayQ(x[0]))}</div></div>`).join('');
 function wrLetter(s){
   let i=-1;
   const row=o=>{i++;const k='s'+i,t=wrT(o),m=t!==o.f;return `<div class="wrr ${WR.open.has(k)?'open':''}" data-wr="${k}" data-yl="${k}">
     <div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:6px"><span title="외운 정도" style="font-size:12px;padding-top:4px">${wrDot(s.n,k)}</span><div style="flex:1;min-width:0"><div class="fr wrf">${esc(o.f)}</div>${m?`<div class="wrf" style="font-size:15px">👨 <span class="muted">남자가 쓸 때:</span> ${wrDiff(o.f,t)}</div>`:''}<div>${esc(o.k)}</div>${wrEn(o.e)}</div>
     <div style="flex:none">${wrBtns(t)}${wrStar(t,o.k,o.e)}</div></div>
     <div class="gbox wrg">📘 ${esc(o.g)}${o.cn?`<div style="margin-top:4px">✏️ ${esc(o.cn)}</div>`:''}</div></div>`};
-  return `<div class="card"><h2>📋 문제</h2><div class="fr">${esc(s.q[0])} <button class="ib" data-say="${esc(s.q[0])}">🔊</button></div><div class="muted" style="margin-top:4px">${esc(s.q[1])}</div>
+  return `<div class="card"><h2>📋 문제</h2>${wrQs(s)}
     <div class="gbox" style="margin-top:10px;font-size:14px">${s.a.map(x=>`<div><b>${esc(x[0])}</b> · ${esc(x[1])}</div>`).join('')}</div></div>
   <div class="card ${WR.hide?'wrhide':''}"><h2>📄 모범 편지</h2>
     <div class="muted" style="font-size:13px">문장을 누르면 ${WR.hide?'불어와 문법 설명이':'📘 문법 설명이'} 나와요.</div>
@@ -1986,7 +1989,7 @@ function wrQuiz(){
 const wrWc=t=>(String(t).match(/[\p{L}\d]+(?:['’-][\p{L}\d]+)*/gu)||[]).length;
 function wrMine(s){
   const my=(S.wr[s.n]||{}).my||{},fx=my.fix;
-  return `<div class="card"><h2>📋 문제</h2><div class="fr">${esc(s.q[0])}</div><div class="muted" style="margin-top:4px">${esc(s.q[1])}</div>
+  return `<div class="card"><h2>📋 문제</h2>${wrQs(s)}
     <div class="gbox" style="margin-top:10px;font-size:14px"><b>이 순서로 써요</b><div>1. 도시, le 날짜 → Salut,</div>${s.ps.map((h,i)=>`<div>${i+2}. <b>${esc(h.h)}</b> ${esc(h.p)}</div>`).join('')}<div>${s.ps.length+2}. <b>끝</b> 작별 인사 → 내 이름</div></div></div>
   <div class="card"><h2>📝 내 편지</h2><div class="muted" style="margin-bottom:6px">외운 문장에서 장소·날짜·활동만 내 이야기로 바꿔 써 보세요. 모르는 문장은 한글로 써도 돼요.</div>
     <textarea id="wrm" data-fr style="min-height:220px;line-height:1.6" placeholder="Abidjan, le …&#10;Salut,&#10;Comment vas-tu ?" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(my.t||'')}</textarea>${accBar()}
