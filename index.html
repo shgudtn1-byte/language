@@ -170,6 +170,7 @@ nav button{min-width:0}
 .gbox.fqg{font-size:14.5px;padding:10px 12px;margin-top:8px}.fqr{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}.fqr.ok{border-color:var(--good)}.fqr.no{border-color:var(--bad)}.fqq{display:flex;gap:8px;align-items:center;font-size:18px;margin-bottom:8px}.fqa{display:flex;gap:8px;align-items:stretch}.fqa textarea{flex:1;min-width:0;min-height:0;resize:none}.fqa .btn{white-space:nowrap}.fqfb{margin-top:10px}.shfr{font-size:18px;font-weight:600;margin:4px 0}.shacc{position:sticky;top:0;z-index:5;background:var(--card);padding:6px 0;margin-top:6px}.shacc .accents{margin:0;flex-wrap:nowrap;overflow-x:auto}.shacc .accents button{flex:0 0 auto}
 .gbox{font-size:13px;line-height:1.5;background:var(--soft);border-radius:10px;padding:7px 10px;margin-top:6px}.gex{display:flex;gap:6px;align-items:flex-start;margin-top:4px}.gex .fr{font-size:14.5px;font-weight:600}
 .tag.vg{color:#fff;font-weight:700}.tag.vg1{background:#2f6fd6}.tag.vg2{background:#1f8a55}.tag.vg3{background:#c2410c}
+.seg.wrs{flex-wrap:wrap}.seg.wrs button{flex:1 1 30%;font-size:15px;white-space:nowrap;padding:9px 4px}.wrr{border-top:1px solid var(--line);padding:10px 4px;cursor:pointer}.wrr .fr{font-size:17px;font-weight:600;line-height:1.35}.wrr:not(.open) .wrg,.wrhide .wrr:not(.open) .wrf{display:none}.wrp{margin-top:14px;padding:5px 10px;border-radius:8px;background:var(--soft);font-size:14px}
 .note{font-size:12.5px;color:var(--muted);background:var(--soft);border-radius:8px;padding:4px 8px;margin-top:4px;line-height:1.45}
 .seg.wrap2{flex-wrap:wrap}.seg.wrap2 button{flex:1 1 45%;font-size:14px}
 .gram{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:14px;line-height:1.6}.gram summary{cursor:pointer;font-weight:700;color:var(--accent)}.gram ol{padding-left:18px;margin:8px 0}.gram li{margin-bottom:8px}
@@ -1431,7 +1432,7 @@ function vTest(){
   const t=S.settings.mtypes||(S.settings.mtypes={say:true,dict:!ONLY_SAY});
   const days=savedDays(false);MT.days=MT.days.filter(d=>days.some(([x])=>x===d));
   const nT=S.items.filter(x=>x.added===today()).length;
-  $('#view').innerHTML=`${wordCard()}${ONLY_SAY?'':diaryTestCard()}
+  $('#view').innerHTML=`${wordCard()}${ONLY_SAY?'':diaryTestCard()+'<div class="card"><h2>✍️ DELF 작문 외우기</h2><div class="muted">상황 10개의 모범 편지를 문장·문법·숙어·단어로 나눠 외우고, 내 편지도 써 봐요.</div><button class="btn pri big" data-dy="wr" style="margin-top:10px">DELF 작문 열기</button></div>'}
   <div class="card" id="mtcard"><h2>${ONLY_SAY?'📝 내가 저장한 표현 시험':'🎧 내가 저장한 표현으로 듣기 평가 (A1~A2)'}</h2>
     <div class="muted">${ONLY_SAY?'기본은 <b>오늘 저장한 표현 전부</b>예요.':`내가 저장한 표현이 들어간 <b>A1~A2 수준 5~7줄 불어 대화</b>를 듣고, 쉬운 문제 2~3개를 풀어요. 남자는 남자 목소리, 여자는 여자 목소리로 나와요. 고르면 <b>바로 정답</b>이 나와요. 기본은 <b>지금까지 저장한 표현 전체</b>(${S.items.length}개)에서 골고루 나오고, 범위를 바꿔 오늘 것이나 고른 날짜만 들을 수도 있어요.`}</div>
     ${ONLY_SAY?`<div class="muted" style="margin-top:8px">🇰🇷→🗣️ ${esc(ME.n)}님 시험은 <b>한국어 보고 불어로 말하기</b>로만 나와요.</div>`:''}
@@ -1753,6 +1754,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-sq]');if(!b)return;const key=b.dataset.sq;
   if(key==='day')return sqStart(key,sqPick().list.map(x=>({id:x.id,fr:x.fr,ko:x.ko})),SQO.n,false,.9);
+  if(key.startsWith('wr'))return sqStart(key,wrSents(wrSit(WR.n)).map((o,i)=>({id:'s'+i,fr:wrT(o),ko:o.k})),key==='wr5'?5:1,key==='wrslow',key==='wr5'?.9:.6);
   const fx=(S.diary[dDate||today()]||{}).fix;if(!fx)return;
   sqStart(key,fx.lines.map((l,i)=>({id:'y'+i,fr:String(l.corrected_text||(l.original||[]).map(x=>x.text).join('')).trim(),ko:l.meaning})).filter(x=>x.fr),1,key==='diaryslow',.6);
 });
@@ -1760,10 +1762,11 @@ document.addEventListener('click',e=>{
 const DIARY_URL=TR_URL.replace(/\/translate$/,'/diary');
 let dDate=null,dBusy=false;
 function vDiary(){
+  if(dySub==='wr'&&!ONLY_SAY)return vWrite();
   sqStop();
   const d=dDate||today(),di=S.diary[d]||{},fx=di.fix,stale=fx&&fx.src!==(di.fr||'');
   const past=Object.keys(S.diary).filter(k=>k!==d&&S.diary[k].fr).sort().reverse().slice(0,10);
-  $('#view').innerHTML=`
+  $('#view').innerHTML=dySwitch()+`
   <div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap">
     <button class="btn sm" id="ydp">◀</button>
     <div style="text-align:center"><b>${fmtD(d)}</b>${d===today()?' <span class="tag">오늘</span>':''}<br>
@@ -1790,10 +1793,10 @@ function vDiary(){
   $('#yfix').onclick=()=>{clearTimeout(tmr);keep();diaryFix(d)};
   bindDiaryOut();
 }
-function diaryFixHtml(fx,stale){
+function diaryFixHtml(fx,stale,wr){
   const seg=(a,k)=>(a||[]).map(s=>s[k]?(k==='wrong'?`<s style="color:var(--bad);text-decoration-thickness:2px">${esc(s.text)}</s>`:`<b style="color:var(--good)">${esc(s.text)}</b>`):esc(s.text)).join('');
-  return (stale?`<div class="note" style="margin-top:10px">✍️ 첨삭 뒤에 일기를 고쳤어요. 다시 첨삭받으려면 위 버튼을 누르세요.</div>`:'')
-  +`<div class="sqbar">${sqBtn('diary','▶ 일기 전체 듣기')}${sqBtn('diaryslow','🐢 전체 천천히')}</div>`
+  return (stale?`<div class="note" style="margin-top:10px">✍️ 첨삭 뒤에 ${wr?'편지':'일기'}를 고쳤어요. 다시 첨삭받으려면 위 버튼을 누르세요.</div>`:'')
+  +(wr?'':`<div class="sqbar">${sqBtn('diary','▶ 일기 전체 듣기')}${sqBtn('diaryslow','🐢 전체 천천히')}</div>`)
   +`<div style="margin-top:12px">`+fx.lines.map((l,i)=>`<div data-yl="y${i}" style="border-top:1px solid var(--line);padding:12px 0">
     <div class="muted" style="font-size:12px">${i+1}번째 줄 · ${l.kind==='fr_ok'?'✅ 맞아요':l.kind==='ko'?'🇰🇷 → 🇫🇷':'✏️ 고칠 곳 있음'}</div>
     <div style="margin-top:4px">1️⃣ <span class="muted">내가 쓴 문장</span><br><span style="font-size:16px">${seg(l.original,'wrong')}</span></div>
@@ -1834,6 +1837,190 @@ async function diaryFix(d){
   S.diary[d]={...(S.diary[d]||{}),fix:fx};save();
   if(tab==='diary'&&(dDate||today())===d){vDiary();$('#yout')?.scrollIntoView({behavior:'smooth',block:'start'})}
   toast('첨삭이 끝났어요 ✓');
+}
+
+// ---------- ✍️ DELF 작문: 상황별 모범 편지 · 문법 · 숙어·단어 · 외우기 · 직접 쓰기 ----------
+// 강의노트에서 정리한 내용이라 공개된 이 파일에는 넣지 않고, 비공개 기록 저장소의 delf-writing.json에서 불러와 이 기기에 기억해요.
+// 진도는 S.wr[상황번호]={r:{문장키:[푼 횟수, 연속 정답, 마지막 날]}, my:{t:내 편지, fix:첨삭}} → ☁️ 동기화
+var dySub='diary',WRD=null,WRS={load:false,err:''},WR={n:0,tab:'l',hide:false,open:new Set(),q:null,busy:false};
+const WR_K='frstudy.delfwr',WR_N=5;
+if(location.hash==='#write'&&!ONLY_SAY){dySub='wr';tab='diary'}
+const dySwitch=()=>ONLY_SAY?'':`<div class="seg" style="margin-bottom:12px"><button data-dy="diary" class="${dySub==='wr'?'':'on'}">📔 불어 일기</button><button data-dy="wr" class="${dySub==='wr'?'on':''}">✍️ DELF 작문</button></div>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dy]');if(!b)return;dySub=b.dataset.dy;WR.n=0;WR.q=null;sqStop();if(tab==='diary'){render();scrollTo(0,0)}else go('diary')});
+function wrData(){if(!WRD){try{WRD=JSON.parse(localStorage.getItem(WR_K))}catch(_){}}return WRD}
+async function wrLoad(){
+  if(WRS.load||WRS.done||!syncOn())return;WRS.load=true;WRS.err='';
+  try{
+    const r=await fetch(`https://api.github.com/repos/${SYNC.repo}/contents/delf-writing.json`,{cache:'no-store',headers:{Authorization:'Bearer '+SYNC.token,Accept:'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28'}});
+    if(!r.ok)throw new Error(String(r.status));
+    const t=await r.text(),d=JSON.parse(t);if(!Array.isArray(d.s))throw new Error('형식');
+    const had=JSON.stringify(wrData());WRD=d;WRS.done=true;try{localStorage.setItem(WR_K,t)}catch(_){}
+    if(had!==JSON.stringify(d)&&tab==='diary'&&dySub==='wr')softRender();
+  }catch(e){WRS.err=syncMsg(e);if(!wrData()&&tab==='diary'&&dySub==='wr')softRender()}
+  WRS.load=false;
+}
+const wrSit=n=>wrData().s.find(s=>s.n===n);
+// 남자가 쓸 때 모양이 다르면(venue → venu) 그 문장으로 외워요
+const wrT=o=>PROF==='baek'?o.f:(o.m||o.f);
+const wrSents=s=>s.ps.flatMap(h=>h.s);
+// 외울 목록: s 편지 문장 · x 응용 문장 · i 숙어 · w 단어
+function wrList(s,k){
+  if(k==='s')return wrSents(s).map((o,i)=>({id:'s'+i,fr:wrT(o),ko:o.k,en:o.e,g:o.g,alt:[o.f,o.m,o.c].filter(Boolean),cn:o.cn}));
+  if(k==='x')return s.g.flatMap(g=>g.x.map(x=>({fr:x[0],ko:x[1],en:x[2],g:g.p+' — '+g.t,alt:[x[0]]}))).map((x,i)=>({...x,id:'x'+i}));
+  return s[k].map((x,i)=>({id:k+i,fr:x[0],ko:x[1],en:x[2],alt:[x[0]],word:true}));
+}
+const WR_KS=[['s','📄 편지 문장'],['x','✏️ 문법 응용 문장'],['i','🧩 숙어'],['w','🔤 단어']];
+const wrRec=(n,id)=>((S.wr[n]||{}).r||{})[id]||[0,0,''];
+const wrOkd=(n,id)=>wrRec(n,id)[1]>=2;
+const wrCount=(s,k)=>{const l=wrList(s,k);return [l.filter(x=>wrOkd(s.n,x.id)).length,l.length]};
+const wrDot=(n,id)=>{const r=wrRec(n,id);return r[1]>=2?'🟢':r[1]===1?'🟡':r[0]?'🔴':'⚪'};
+function wrPut(n,id,ok,undo){
+  const o=S.wr[n]||(S.wr[n]={}),r=o.r||(o.r={}),a=r[id]||[0,0,''];
+  r[id]=undo?[a[0],undo[1]+1,today()]:[a[0]+1,ok===2?a[1]:ok?a[1]+1:0,today()];save();
+}
+// 글자는 다르지만 같은 답으로 볼 것들: 16h/16 h, week-end/weekend, ça fait/cela fait
+const wrN=t=>String(t||'').replace(/[’‘`´]/g,"'").replace(/(\d)\s*h\b/gi,'$1 h').replace(/week[\s-]?end/gi,'week-end').replace(/\b(e[\s-]?mail|mail)\b/gi,'e-mail').replace(/ça fait/gi,'cela fait').replace(/\ble 0(\d)/g,'le $1');
+function wrGrade(v,x){
+  if(!String(v).trim())return {ok:false};
+  for(const a of x.alt){const r=gradeFr(wrN(v),wrN(a));if(r.ok||r.note)return norm(wrN(a))===norm(wrN(x.fr))?r:{ok:r.ok,note:r.note||'이렇게도 맞아요.'}}
+  if(x.word&&!ARTRE.test(v)&&gradeFr(v,x.fr.replace(ARTRE,'')).ok)return {ok:true,note:'맞아요! 관사(le·la·l\')까지 같이 외우면 더 좋아요.'};
+  // 한국어 뜻이 같은 다른 문장으로 써도 정답
+  const k=normKo(x.ko);for(const s of wrData().s)for(const [kk] of WR_KS)for(const y of wrList(s,kk))if(y.fr!==x.fr&&normKo(y.ko)===k&&gradeFr(wrN(v),wrN(y.fr)).ok)return {ok:true,note:'이렇게도 맞아요.'};
+  return {ok:false};
+}
+// 첫 글자 힌트: Comment vas-tu ? → C______ v__-t_ ?
+const wrHint=t=>t.replace(/[\p{L}\d]+/gu,w=>w[0]+'_'.repeat(w.length-1));
+const wrBtns=t=>`<button class="ib" data-say="${esc(t)}" title="듣기">🔊</button><button class="ib" data-say="${esc(t)}" data-slow="1" title="천천히">🐢</button>`;
+const wrEn=t=>`<div class="en">${esc(t)}</div>`;
+const wrStar=(f,k,e)=>{const has=S.items.some(x=>norm(x.fr)===norm(f));return `<button class="ib" data-wst="${esc(f)}" data-wko="${esc(k)}" data-wen="${esc(e)}" title="내 표현에 저장" ${has?'disabled':''}>${has?'✓':'⭐'}</button>`};
+// 원문과 다른 글자만 초록으로
+const wrDiff=(a,b)=>{const p=a.split(' ');return b.split(' ').map((w,i)=>w===p[i]?esc(w):`<b style="color:var(--good)">${esc(w)}</b>`).join(' ')};
+const wrMd=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<b>$1</b>');
+
+function vWrite(){
+  S.wr=S.wr||{};wrLoad();const d=wrData();
+  if(!d){$('#view').innerHTML=dySwitch()+`<div class="card"><h2>✍️ DELF 작문</h2><div class="muted">${!syncOn()?'이 자료는 비공개 저장소에 있어요. ⚙️ 설정에서 <b>☁️ 동기화</b>를 연결하면 나와요.':WRS.err?'자료를 불러오지 못했어요: '+esc(WRS.err):'자료를 불러오는 중…'}</div>${syncOn()&&WRS.err?'<button class="btn" id="wrre" style="margin-top:10px">다시 불러오기</button>':''}</div>`;
+    const b=$('#wrre');if(b)b.onclick=()=>{WRS.err='';vWrite()};return}
+  if(WR.q)return wrQuiz();
+  const s=WR.n&&wrSit(WR.n);if(!s)return wrHome(d);
+  const T=[['l','📄 편지'],['g','📘 문법'],['w','🧩 숙어·단어'],['q','✍️ 외우기'],['m','📝 내 편지']];
+  $('#view').innerHTML=dySwitch()+`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn sm" id="wrb">← 목록</button><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-wn="${s.n-1}" ${s.n>1?'':'disabled'}>◀</button><b>${s.n} / ${d.s.length}</b><button class="btn sm" data-wn="${s.n+1}" ${s.n<d.s.length?'':'disabled'}>▶</button></div></div>
+    <h2 style="margin:12px 0 2px">${s.e} ${esc(s.t)}</h2><div class="muted" style="font-size:13px">${esc(s.l)}</div>
+    <div class="seg wrs" style="margin-top:10px">${T.map(([k,l])=>`<button data-wt="${k}" class="${WR.tab===k?'on':''}">${l}</button>`).join('')}</div></div>`+({l:wrLetter,g:wrGram,w:wrWords,q:wrQTab,m:wrMine})[WR.tab](s);
+  $('#wrb').onclick=()=>{sqStop();WR.n=0;vWrite();scrollTo(0,0)};
+  $('#view').querySelectorAll('[data-wn]').forEach(b=>b.onclick=()=>wrOpen(+b.dataset.wn,WR.tab));
+  $('#view').querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>{sqStop();WR.tab=b.dataset.wt;vWrite()});
+  $('#view').querySelectorAll('[data-wq]').forEach(b=>b.onclick=()=>wrStart(b.dataset.wq));
+  $('#view').querySelectorAll('[data-wst]').forEach(b=>b.onclick=()=>{
+    const f=b.dataset.wst;if(S.items.some(x=>norm(x.fr)===norm(f)))return;
+    S.items.push({id:uid(),fr:f,ko:b.dataset.wko,kind:kindOf(f),added:today(),right:0,wrong:0,en:{t:b.dataset.wen,of:enKey(f)}});save();renderNav();toast('내 표현에 저장했어요 ⭐');b.textContent='✓';b.disabled=true});
+  const h=$('#wrh');if(h)h.onclick=()=>{WR.hide=!WR.hide;WR.open.clear();sqStop();vWrite()};
+  $('#view').querySelectorAll('[data-wr]').forEach(r=>r.onclick=e=>{if(e.target.closest('button'))return;const k=r.dataset.wr;WR.open.has(k)?WR.open.delete(k):WR.open.add(k);r.classList.toggle('open')});
+  if(WR.tab==='m')wrBindMine(s);
+}
+function wrOpen(n,t){sqStop();WR.n=n;WR.tab=t||'l';WR.open.clear();vWrite();scrollTo(0,0)}
+function wrHome(d){
+  let a=0,b=0;const rows=d.s.map(s=>{const [x,y]=wrCount(s,'s');a+=x;b+=y;return `<div class="item" data-wo="${s.n}" style="cursor:pointer"><span style="font-size:28px">${s.e}</span><div class="t"><b>${s.n}. ${esc(s.t)}</b><div class="muted" style="font-size:13px">${esc(s.l)} · 외운 문장 ${x} / ${y}${((S.wr[s.n]||{}).my||{}).t?' · 📝 내 편지 있음':''}</div><div class="bar" style="margin:6px 0 0"><i style="width:${x/y*100}%;background:var(--good)"></i></div></div><span class="muted">›</span></div>`}).join('');
+  $('#view').innerHTML=dySwitch()+`<div class="card"><h2>✍️ DELF 작문 · 상황 ${d.s.length}개</h2>
+    <div class="muted">한 상황씩 순서대로 해요: 📄 편지 읽고 듣기 → 📘 문법 → 🧩 숙어·단어 → ✍️ 외우기 → 📝 내 편지 쓰기.</div>
+    <div style="margin-top:8px">외운 문장 <b>${a} / ${b}</b> <span class="muted" style="font-size:13px">(힌트 없이 2번 이어서 맞히면 외운 것으로 세요)</span></div></div><div class="card">${rows}</div>`;
+  $('#view').querySelectorAll('[data-wo]').forEach(r=>r.onclick=()=>wrOpen(+r.dataset.wo));
+}
+function wrLetter(s){
+  let i=-1;
+  const row=o=>{i++;const k='s'+i,t=wrT(o),m=t!==o.f;return `<div class="wrr ${WR.open.has(k)?'open':''}" data-wr="${k}" data-yl="${k}">
+    <div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:6px"><span title="외운 정도" style="font-size:12px;padding-top:4px">${wrDot(s.n,k)}</span><div style="flex:1;min-width:0"><div class="fr wrf">${esc(o.f)}</div>${m?`<div class="wrf" style="font-size:15px">👨 <span class="muted">남자가 쓸 때:</span> ${wrDiff(o.f,t)}</div>`:''}<div>${esc(o.k)}</div>${wrEn(o.e)}</div>
+    <div style="flex:none">${wrBtns(t)}${wrStar(t,o.k,o.e)}</div></div>
+    <div class="gbox wrg">📘 ${esc(o.g)}${o.cn?`<div style="margin-top:4px">✏️ ${esc(o.cn)}</div>`:''}</div></div>`};
+  return `<div class="card"><h2>📋 문제</h2><div class="fr">${esc(s.q[0])} <button class="ib" data-say="${esc(s.q[0])}">🔊</button></div><div class="muted" style="margin-top:4px">${esc(s.q[1])}</div>
+    <div class="gbox" style="margin-top:10px;font-size:14px">${s.a.map(x=>`<div><b>${esc(x[0])}</b> · ${esc(x[1])}</div>`).join('')}</div></div>
+  <div class="card ${WR.hide?'wrhide':''}"><h2>📄 모범 편지</h2>
+    <div class="muted" style="font-size:13px">문장을 누르면 ${WR.hide?'불어와 문법 설명이':'📘 문법 설명이'} 나와요.</div>
+    <div class="sqbar">${sqBtn('wrall','▶ 편지 전체 듣기')}${sqBtn('wrslow','🐢 천천히')}${sqBtn('wr5','🔁 5번씩')}<button class="btn sm ${WR.hide?'on':''}" id="wrh">${WR.hide?'👀 불어 보이기':'🙈 불어 가리기'}</button></div>
+    <div style="text-align:right" class="fr">${esc(s.d)}</div><div class="fr">Salut,</div>
+    ${s.ps.map(h=>`<div class="wrp"><b>${esc(h.h)}</b> ${esc(h.p)}</div>${h.s.map(row).join('')}`).join('')}
+    <div class="wrp"><b>끝</b> 작별 인사와 이름</div><div class="fr">${esc(s.f[0])} <button class="ib" data-say="${esc(s.f[0])}">🔊</button></div><div class="fr">${esc(s.f[1])}</div>
+    ${s.tip.length?`<div class="fb" style="background:var(--soft)"><h3>💡 시험에서 조심할 것</h3>${s.tip.map(t=>`<div>• ${wrMd(t)}</div>`).join('')}</div>`:''}</div>
+  <button class="btn pri big" data-wt="g">다음: 📘 문법 →</button>`;
+}
+function wrGram(s){
+  return s.g.map((g,i)=>`<div class="card"><h2>${i+1}. ${esc(g.p)}</h2><div>${esc(g.t)}</div>${g.x.map(x=>`<div class="gex" style="margin-top:10px;font-size:15px"><div style="flex:none">${wrBtns(x[0])}</div><div style="flex:1"><span class="fr" style="font-size:17px">${esc(x[0])}</span><div>${esc(x[1])}</div>${wrEn(x[2])}</div>${wrStar(x[0],x[1],x[2])}</div>`).join('')}</div>`).join('')
+  +`<button class="btn pri big" data-wq="x">✏️ 이 문법으로 문장 만들어 보기</button><button class="btn big" data-wt="w" style="margin-top:8px">다음: 🧩 숙어·단어 →</button>`;
+}
+function wrWords(s){
+  const L=(k,t)=>`<div class="card"><h2>${t} (${s[k].length})</h2>${s[k].map((x,i)=>`<div class="item"><span style="font-size:12px">${wrDot(s.n,k+i)}</span><div class="t"><div class="fr">${k==='w'?frG(x[0]):esc(x[0])}</div><div>${esc(x[1])}</div>${wrEn(x[2])}</div>${wrBtns(x[0])}${wrStar(x[0],x[1],x[2])}</div>`).join('')}<button class="btn pri" data-wq="${k}" style="width:100%;margin-top:10px">✍️ ${k==='i'?'숙어':'단어'} 외우기</button></div>`;
+  return L('i','🧩 숙어')+L('w','🔤 단어')+`<button class="btn big" data-wt="q">다음: ✍️ 외우기 →</button>`;
+}
+function wrQTab(s){
+  return `<div class="card"><h2>✍️ 한국말 보고 불어로 쓰기</h2><div class="muted">${WR_N}개씩 나와요. 막히면 💡 힌트로 첫 글자를 볼 수 있어요. 힌트 없이 2번 이어서 맞히면 🟢 외운 것이에요.</div>
+    ${WR_KS.map(([k,l])=>{const [a,b]=wrCount(s,k);return `<div class="item"><div class="t"><b>${l}</b><div class="muted" style="font-size:13px">외운 것 ${a} / ${b}</div><div class="bar" style="margin:6px 0 0"><i style="width:${a/b*100}%;background:var(--good)"></i></div></div><button class="btn ${k==='s'?'pri':''}" data-wq="${k}">시작</button></div>`}).join('')}</div>
+    <button class="btn big" data-wt="m">다음: 📝 내 편지 쓰기 →</button>`;
+}
+// 아직 덜 푼 것부터, 편지 순서대로. 다 외웠으면 처음부터 다시
+function wrPick(n,k){const l=wrList(wrSit(n),k),r=l.filter(x=>!wrOkd(n,x.id));return (r.length?r:l).map((x,i)=>[x,wrRec(n,x.id)[0],i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).slice(0,WR_N).sort((a,b)=>a[2]-b[2]).map(x=>x[0].id)}
+function wrStart(k){sqStop();WR.q={n:WR.n,k,ids:wrPick(WR.n,k),v:{},a:{},h:{}};vWrite();scrollTo(0,0)}
+function wrQuiz(){
+  const q=WR.q,s=wrSit(q.n),M=new Map(wrList(s,q.k).map(x=>[x.id,x])),its=q.ids.map(i=>M.get(i)).filter(Boolean);
+  const row=(x,i)=>{const a=q.a[x.id];return `<div class="fqr ${a?(a.ok?'ok':'no'):''}" data-wi="${x.id}"><div class="fqq"><span class="shn">${i+1}</span><div style="flex:1"><b>${esc(x.ko)}</b>${wrEn(x.en)}</div>${a||q.h[x.id]?'':'<button class="btn sm" data-wh>💡 힌트</button>'}</div>
+    ${q.h[x.id]&&!a?`<div class="gbox" style="margin:0 0 8px;font-size:15px;letter-spacing:.04em">💡 ${esc(wrHint(x.fr))}</div>`:''}
+    <div class="fqa"><textarea data-fr rows="${x.fr.length>60?3:x.fr.length>30?2:1}" placeholder="불어로" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${a?'disabled':''}>${esc(a?a.v:q.v[x.id]||'')}</textarea>${a?'':'<button class="btn pri" data-wgo>확인</button>'}</div>
+    ${a?`<div class="fqfb"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="color:var(--${a.ok?'good':'bad'})">${a.ok?(q.h[x.id]?'✓ 정답 (힌트 봄)':'✓ 정답'):'✗ 정답은'}</b>${a.ok?'':'<button class="btn sm" data-wov>사실 맞았어요</button>'}</div>
+      <div class="shfr">${a.ok||!a.v.trim()?esc(x.fr):diffHtml(a.v,x.fr)} ${wrBtns(x.fr)}</div>${a.note?`<div class="muted">💡 ${esc(a.note)}</div>`:''}</div>${x.g?`<div class="gbox fqg">📘 ${esc(x.g)}${x.cn?`<div style="margin-top:4px">✏️ ${esc(x.cn)}</div>`:''}</div>`:''}`:''}</div>`};
+  const done=its.every(x=>q.a[x.id]);const [c,t]=wrCount(s,q.k);
+  $('#view').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px;flex-wrap:nowrap"><b>${s.e} ${s.n}. ${WR_KS.find(x=>x[0]===q.k)[1]}</b><button class="btn sm" id="wqx">닫기</button></div>
+    ${done?'':`<div class="shacc">${accBar()}</div>`}<div id="wqr">${its.map(row).join('')}</div>
+    ${done?`<div style="text-align:center;margin-top:14px"><b style="font-size:24px">${its.filter(x=>q.a[x.id].ok).length} / ${its.length}</b><div class="muted" style="margin:4px 0 8px">${c===t?'🎉 모두 외웠어요!':`외운 것 ${c} / ${t}`}</div></div><button class="btn pri big" id="wqn">${c===t?'🔄 처음부터 다시':'다음 문제 →'}</button>`:''}</div>`;
+  $('#wqx').onclick=()=>{ttsStop();WR.q=null;WR.tab='q';vWrite();scrollTo(0,0)};
+  const nx=$('#wqn');if(nx)nx.onclick=()=>wrStart(q.k);
+  const R=$('#wqr'),idOf=e=>e.closest('[data-wi]')?.dataset.wi;
+  const re=(id,foc)=>{const y=scrollY;wrQuiz();scrollTo(0,y);if(foc)R0(id)?.focus({preventScroll:true})},R0=id=>document.querySelector(`[data-wi="${id}"] textarea`);
+  const go=id=>{const x=M.get(id);if(q.a[id])return;const v=R0(id).value,r=wrGrade(v,x);q.a[id]={v,ok:r.ok,note:r.note,was:wrRec(q.n,id)};
+    wrPut(q.n,id,r.ok?(q.h[id]?2:1):0);re(id);speak(x.fr)};
+  R.oninput=e=>{const i=idOf(e.target);if(i)q.v[i]=e.target.value};
+  R.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.matches('textarea')){e.preventDefault();go(idOf(e.target))}};
+  R.onclick=e=>{const i=idOf(e.target);if(!i)return;if(e.target.closest('[data-wgo]'))go(i);
+    else if(e.target.closest('[data-wh]')){q.h[i]=1;re(i,true)}
+    else if(e.target.closest('[data-wov]')){const a=q.a[i];a.ok=true;a.note='';wrPut(q.n,i,true,a.was);re(i)}};
+}
+// 📝 내 편지: 문제를 보고 직접 쓰고 선생님 첨삭 받기
+const wrWc=t=>(String(t).match(/[\p{L}\d]+(?:['’-][\p{L}\d]+)*/gu)||[]).length;
+function wrMine(s){
+  const my=(S.wr[s.n]||{}).my||{},fx=my.fix;
+  return `<div class="card"><h2>📋 문제</h2><div class="fr">${esc(s.q[0])}</div><div class="muted" style="margin-top:4px">${esc(s.q[1])}</div>
+    <div class="gbox" style="margin-top:10px;font-size:14px"><b>이 순서로 써요</b><div>1. 도시, le 날짜 → Salut,</div>${s.ps.map((h,i)=>`<div>${i+2}. <b>${esc(h.h)}</b> ${esc(h.p)}</div>`).join('')}<div>${s.ps.length+2}. <b>끝</b> 작별 인사 → 내 이름</div></div></div>
+  <div class="card"><h2>📝 내 편지</h2><div class="muted" style="margin-bottom:6px">외운 문장에서 장소·날짜·활동만 내 이야기로 바꿔 써 보세요. 모르는 문장은 한글로 써도 돼요.</div>
+    <textarea id="wrm" data-fr style="min-height:220px;line-height:1.6" placeholder="Abidjan, le …&#10;Salut,&#10;Comment vas-tu ?" autocapitalize="off" autocorrect="off" spellcheck="false">${esc(my.t||'')}</textarea>${accBar()}
+    <div class="row" style="margin-top:10px;justify-content:space-between"><span id="wrwc"></span><button class="btn pri" id="wrfix" ${WR.busy?'disabled':''}>${WR.busy?'✏️ 선생님이 읽는 중…':'✏️ 선생님 첨삭'}</button></div>
+    <div id="wrout">${fx?diaryFixHtml(fx,fx.src!==(my.t||'').trim(),true):''}</div></div>`;
+}
+function wrBindMine(s){
+  const ta=$('#wrm');let tm;
+  const wc=()=>{const n=wrWc(ta.value);$('#wrwc').innerHTML=`단어 <b style="color:var(--${n>=40?'good':'bad'})">${n}</b> / 40개 이상`};wc();
+  const keep=()=>{clearTimeout(tm);const o=S.wr[s.n]||(S.wr[s.n]={});if(((o.my||{}).t||'')===ta.value)return;o.my={...(o.my||{}),t:ta.value};save()};
+  ta.oninput=()=>{wc();clearTimeout(tm);tm=setTimeout(keep,600)};ta.onblur=keep;
+  $('#wrfix').onclick=()=>{keep();wrFix(s.n)};bindDiaryOut();
+}
+// 첨삭 서버는 짧은 글에 맞춰져 있어서, 편지를 다섯 문장씩 나눠 보내고 합쳐요
+function wrLines(t){return t.split('\n').flatMap(l=>l.match(/[^.!?…]+[.!?…]*["»]?\s*/g)||[]).map(x=>x.trim()).filter(x=>/[\p{L}]/u.test(x))}
+async function wrFix(n){
+  if(WR.busy)return;const src=((S.wr[n]||{}).my||{}).t?.trim()||'';
+  if(!src){toast('편지를 먼저 써 보세요');return}
+  if(!syncOn()){toast('☁️ 동기화를 연결하면 선생님 첨삭을 받을 수 있어요',2600);return}
+  if(src.length>4000){toast('편지가 너무 길어요. 4000자까지 첨삭할 수 있어요',2600);return}
+  const L=wrLines(src),P=[];for(const l of L){const p=P[P.length-1];if(p&&p.length<5&&p.join('\n').length+l.length<1100)p.push(l);else P.push([l.slice(0,1100)])}
+  WR.busy=true;let got=0;const st=()=>{const b=$('#wrfix');if(b){b.disabled=true;b.textContent=`✏️ 선생님이 읽는 중… ${got}/${P.length}`}};st();
+  const out=new Array(P.length);let why='';
+  await Promise.all(P.map(async(p,i)=>{
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),90000);
+    try{const r=await fetch(DIARY_URL,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json','X-Sync-Token':SYNC.token},body:JSON.stringify({text:p.join('\n')})});
+      if(r.ok)out[i]=await r.json();else why=r.status===401?'동기화 토큰을 확인하지 못했어요.':'첨삭 서버가 지금 응답하지 않아요.'}catch(_){why='첨삭 서버에 연결하지 못했어요.'}finally{clearTimeout(t)}
+    got++;st()}));
+  WR.busy=false;const here=tab==='diary'&&dySub==='wr'&&WR.n===n&&WR.tab==='m'&&!WR.q;
+  if(out.some(o=>!o||!Array.isArray(o.lines))){toast((why||'첨삭하지 못했어요')+' 편지는 저장돼 있어요.',3000);if(here){const b=$('#wrfix');b.disabled=false;b.textContent='✏️ 선생님 첨삭'}return}
+  // 꼭 기억할 것은 고칠 곳이 있던 묶음에서 골라요
+  const best=out.find(o=>o.lines.some(l=>l.kind==='fr_fix'||(l.kind!=='fr_ok'&&l.kind!=='ko')))||out[0];
+  const o=S.wr[n]||(S.wr[n]={});o.my={...(o.my||{}),fix:{lines:out.flatMap(x=>x.lines),remember:best.remember,expression:best.expression,src,at:new Date().toISOString()}};save();
+  toast('첨삭이 끝났어요 ✓');if(here){vWrite();$('#wrout')?.scrollIntoView({behavior:'smooth',block:'start'})}
 }
 
 // ---------- 오답노트 ----------
@@ -3771,6 +3958,7 @@ function parts(s){
   for(const k in s.quiz||{})p['quiz:'+k]=JSON.stringify(s.quiz[k]);
   for(const k in s.delf||{})p['delf:'+k]=JSON.stringify(s.delf[k]);
   for(const k in s.mini||{})p['mini:'+k]=JSON.stringify(s.mini[k]);
+  for(const k in s.wr||{})p['wr:'+k]=JSON.stringify(s.wr[k]);
   p.wrong=JSON.stringify(s.wrong||{});p.settings=JSON.stringify(s.settings||{});
   return p;
 }
@@ -3788,12 +3976,12 @@ function onSaved(){
   syncTimer=setTimeout(()=>{syncTimer=null;syncNow()},drilling?60000:4000);
 }
 function rebuild(p,base){
-  const s={...base,items:[],todos:{},diary:{},log:{},speak:{},wrong:{},settings:{},quiz:{},delf:{},mini:{}};
+  const s={...base,items:[],todos:{},diary:{},log:{},speak:{},wrong:{},settings:{},quiz:{},delf:{},mini:{},wr:{}};
   for(const k in p){
     const v=JSON.parse(p[k]);
     if(k==='wrong'){s.wrong=v;continue}if(k==='settings'){s.settings=v;continue}
     const i=k.indexOf(':'),t=k.slice(0,i),id=k.slice(i+1);
-    if(t==='item')s.items.push(v);else if(t==='todos')s.todos[id]=v;else if(t==='diary')s.diary[id]=v;else if(t==='log')s.log[id]=v;else if(t==='speak')s.speak[id]=v;else if(t==='quiz')s.quiz[id]=v;else if(t==='delf')s.delf[id]=v;else if(t==='mini')s.mini[id]=v;
+    if(t==='item')s.items.push(v);else if(t==='todos')s.todos[id]=v;else if(t==='diary')s.diary[id]=v;else if(t==='log')s.log[id]=v;else if(t==='speak')s.speak[id]=v;else if(t==='quiz')s.quiz[id]=v;else if(t==='delf')s.delf[id]=v;else if(t==='mini')s.mini[id]=v;else if(t==='wr')s.wr[id]=v;
   }
   s.items.sort((a,b)=>a.added<b.added?-1:a.added>b.added?1:0);
   return s;
@@ -3875,7 +4063,7 @@ async function syncNow(manual){
       const before=sig(S);
       let next=S;
       if(data){if(!data.stamp)data.stamp={};next=(!SYNC[JK]&&isFresh(S))?data:merge(S,data)}
-      S=next;added=applyInbox(inbox)||added;fix();snap=parts(S);
+      S=next;added=applyInbox(inbox)||added;fix();S.wr=S.wr||{};snap=parts(S);
       try{localStorage.setItem(KEY,JSON.stringify(S))}catch(_){}
       if(!SYNC[JK]){SYNC[JK]=true;saveSync()}
       done=(data&&sig(data)===sig(S))?true:await push(sha);
