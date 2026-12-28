@@ -2015,26 +2015,25 @@ function wrWords(s){
   return L('i','🧩 숙어')+L('w','🔤 단어')+`<button class="btn big" data-wt="q">다음: ✍️ 외우기 →</button>`;
 }
 function wrQTab(s){
-  return `<div class="card"><h2>✍️ 한국말 보고 불어로 쓰기</h2><div class="muted">${WR_N}개씩 나와요. 막히면 💡 힌트로 첫 글자를 볼 수 있어요. 틀리면 빈칸 힌트(3~4개 → 2개 → 1개)를 보고 그 자리에서 다시 써요. 힌트 없이 2번 이어서 맞히면 🟢 외운 것이에요.</div>
+  return `<div class="card"><h2>✍️ 한국말 보고 불어로 쓰기</h2><div class="muted">언제나 <b>첫 문장부터 순서대로</b> ${WR_N}개씩 나와요. 막히면 💡 힌트로 첫 글자를 볼 수 있어요. 틀리면 빈칸 힌트(3~4개 → 2개 → 1개)를 보고 그 자리에서 다시 써요. 힌트 없이 2번 이어서 맞히면 🟢 외운 것이에요.</div>
     ${WR_KS.map(([k,l])=>{const [a,b]=wrCount(s,k);return `<div class="item"><div class="t"><b>${l}</b><div class="muted" style="font-size:13px">외운 것 ${a} / ${b}</div><div class="bar" style="margin:6px 0 0"><i style="width:${a/b*100}%;background:var(--good)"></i></div></div><button class="btn ${k==='s'?'pri':''}" data-wq="${k}">시작</button></div>`}).join('')}</div>
     <button class="btn big" data-wt="m">다음: 📝 내 편지 쓰기 →</button>`;
 }
-// 아직 덜 푼 것부터, 편지 순서대로. 다 외웠으면 처음부터 다시
-function wrPick(n,k){const l=wrList(wrSit(n),k),r=l.filter(x=>!wrOkd(n,x.id));return (r.length?r:l).map((x,i)=>[x,wrRec(n,x.id)[0],i]).sort((a,b)=>a[1]-b[1]||a[2]-b[2]).slice(0,WR_N).sort((a,b)=>a[2]-b[2]).map(x=>x[0].id)}
-function wrStart(k){sqStop();WR.q={n:WR.n,k,ids:wrPick(WR.n,k),v:{},a:{},h:{}};vWrite();scrollTo(0,0)}
+// 언제나 첫 문장부터 순서대로. '다음'을 누르면 이어지는 5개
+function wrStart(k,from){sqStop();const l=wrList(wrSit(WR.n),k),f=from<l.length?from:0;WR.q={n:WR.n,k,from:f,ids:l.slice(f,f+WR_N).map(x=>x.id),v:{},a:{},h:{}};vWrite();scrollTo(0,0)}
 function wrQuiz(){
   const q=WR.q,s=wrSit(q.n),M=new Map(wrList(s,q.k).map(x=>[x.id,x])),its=q.ids.map(i=>M.get(i)).filter(Boolean);
-  const row=(x,i)=>{const a=q.a[x.id],g=ldGood(a);return `<div class="fqr ${a?(g?'ok':'no'):''}" data-wi="${x.id}"><div class="fqq"><span class="shn">${i+1}</span><div style="flex:1"><b>${esc(x.ko)}</b>${wrEn(x.en)}</div>${a||q.h[x.id]?'':'<button class="btn sm" data-wh>💡 힌트</button>'}</div>
+  const row=(x,i)=>{const a=q.a[x.id],g=ldGood(a);return `<div class="fqr ${a?(g?'ok':'no'):''}" data-wi="${x.id}"><div class="fqq"><span class="shn">${q.from+i+1}</span><div style="flex:1"><b>${esc(x.ko)}</b>${wrEn(x.en)}</div>${a||q.h[x.id]?'':'<button class="btn sm" data-wh>💡 힌트</button>'}</div>
     ${q.h[x.id]&&!a?`<div class="gbox" style="margin:0 0 8px;font-size:15px;letter-spacing:.04em">💡 ${esc(wrHint(x.fr))}</div>`:''}
     <div class="fqa"><textarea data-fr rows="${x.fr.length>60?3:x.fr.length>30?2:1}" placeholder="${a&&a.end?LD_PH:'불어로'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${g?'disabled':''}>${esc(g?a.v:q.v[x.id]||'')}</textarea>${g?'':'<button class="btn pri" data-wgo>확인</button>'}</div>
     ${a&&!ldDone(a)?ldHtml(x.fr,a):a?`<div class="fqfb"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="color:var(--${g?'good':'bad'})">${a.ok?(q.h[x.id]?'✓ 정답 (힌트 봄)':'✓ 정답'):g?'✓ 다시 써서 맞혔어요':'✗ 정답은'}</b>${g?'':'<button class="btn sm" data-wov>사실 맞았어요</button>'}</div>
       <div class="shfr">${g||!a.v.trim()?esc(x.fr):diffHtml(a.v,x.fr)} ${wrBtns(x.fr)}</div>${a.note?`<div class="muted">💡 ${esc(a.note)}</div>`:''}</div>${x.g?`<div class="gbox fqg">📘 ${esc(x.g)}${x.cn?`<div style="margin-top:4px">✏️ ${esc(x.cn)}</div>`:''}</div>`:''}`:''}</div>`};
   const done=its.every(x=>ldDone(q.a[x.id])),fxn=its.filter(x=>q.a[x.id]&&!q.a[x.id].ok&&q.a[x.id].end==='fixed').length;const [c,t]=wrCount(s,q.k);
-  $('#view').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px;flex-wrap:nowrap"><b>${s.e} ${s.n}. ${WR_KS.find(x=>x[0]===q.k)[1]}</b><button class="btn sm" id="wqx">닫기</button></div>
+  $('#view').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px;flex-wrap:nowrap"><b>${s.e} ${s.n}. ${WR_KS.find(x=>x[0]===q.k)[1]} <span class="muted" style="font-weight:400">${q.from+1}~${q.from+its.length} / ${t}</span></b><button class="btn sm" id="wqx">닫기</button></div>
     ${its.every(x=>ldGood(q.a[x.id]))?'':`<div class="shacc">${accBar()}</div>`}<div id="wqr">${its.map(row).join('')}</div>
-    ${done?`<div style="text-align:center;margin-top:14px"><b style="font-size:24px">${its.filter(x=>q.a[x.id].ok).length} / ${its.length}</b>${fxn?`<div style="margin-top:2px">✏️ 다시 써서 맞힌 것 ${fxn}개</div>`:''}<div class="muted" style="margin:4px 0 8px">${c===t?'🎉 모두 외웠어요!':`외운 것 ${c} / ${t}`}</div></div><button class="btn pri big" id="wqn">${c===t?'🔄 처음부터 다시':'다음 문제 →'}</button>`:''}</div>`;
+    ${done?`<div style="text-align:center;margin-top:14px"><b style="font-size:24px">${its.filter(x=>q.a[x.id].ok).length} / ${its.length}</b>${fxn?`<div style="margin-top:2px">✏️ 다시 써서 맞힌 것 ${fxn}개</div>`:''}<div class="muted" style="margin:4px 0 8px">${c===t?'🎉 모두 외웠어요!':`외운 것 ${c} / ${t}`}</div></div>${q.from+its.length<t?`<button class="btn pri big" id="wqn">다음 ${Math.min(WR_N,t-q.from-its.length)}개 →</button><button class="btn big" id="wq0" style="margin-top:8px">🔄 처음 문장부터 다시</button>`:'<button class="btn pri big" id="wq0">🔄 처음 문장부터 다시</button>'}`:''}</div>`;
   $('#wqx').onclick=()=>{ttsStop();WR.q=null;WR.tab='q';vWrite();scrollTo(0,0)};
-  const nx=$('#wqn');if(nx)nx.onclick=()=>wrStart(q.k);
+  const nx=$('#wqn');if(nx)nx.onclick=()=>wrStart(q.k,q.from+its.length);const n0=$('#wq0');if(n0)n0.onclick=()=>wrStart(q.k,0);
   const R=$('#wqr'),idOf=e=>e.closest('[data-wi]')?.dataset.wi;
   const re=(id,foc)=>{const y=scrollY;wrQuiz();scrollTo(0,y);if(foc)ldEnd(R0(id))},R0=id=>document.querySelector(`[data-wi="${id}"] textarea`);
   const after=(id,v,was)=>{const a=q.a[id];q.v[id]=a.end==='shown'&&!was?'':v;re(id,!ldGood(a));if(ldDone(a)&&(!was||ldGood(a)))speak(M.get(id).fr)};
