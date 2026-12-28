@@ -2030,7 +2030,7 @@ function wrQTab(s){
 function wrStart(k,from){sqStop();const l=wrList(wrSit(WR.n),k),f=from<l.length?from:0;WR.q={n:WR.n,k,from:f,ids:l.slice(f,f+WR_N).map(x=>x.id),v:{},a:{},h:{}};vWrite();scrollTo(0,0)}
 function wrQuiz(){
   const q=WR.q,s=wrSit(q.n),M=new Map(wrList(s,q.k).map(x=>[x.id,x])),its=q.ids.map(i=>M.get(i)).filter(Boolean);
-  const row=(x,i)=>{const a=q.a[x.id],g=ldGood(a);return `<div class="fqr ${a?(g?'ok':'no'):''}" data-wi="${x.id}"><div class="fqq"><span class="shn">${q.from+i+1}</span><div style="flex:1">${x.q?`<div class="orq">👩‍💼 ${esc(x.q)} <span class="muted">${esc(x.qk)}</span></div>`:''}<b>${esc(x.ko)}</b>${x.en?wrEn(x.en):''}</div>${a||q.h[x.id]?'':'<button class="btn sm" data-wh>💡 힌트</button>'}</div>
+  const row=(x,i)=>{const a=q.a[x.id],g=ldGood(a);return `<div class="fqr ${a?(g?'ok':'no'):''}" data-wi="${x.id}"><div class="fqq"><span class="shn">${q.from+i+1}</span><div style="flex:1">${x.q?`<div class="orq">👩‍💼 ${esc(x.q)} <span class="muted">${esc(x.qk)}</span></div>`:''}<b>${esc(x.ko)}</b>${x.en?wrEn(x.en):enL(x.fr)}</div>${a||q.h[x.id]?'':'<button class="btn sm" data-wh>💡 힌트</button>'}</div>
     ${q.h[x.id]&&!a?`<div class="gbox" style="margin:0 0 8px;font-size:15px;letter-spacing:.04em">💡 ${esc(wrHint(x.fr))}</div>`:''}
     <div class="fqa"><textarea data-fr rows="${x.fr.length>60?3:x.fr.length>30?2:1}" placeholder="${a&&a.end?LD_PH:'불어로'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${g?'disabled':''}>${esc(g?a.v:q.v[x.id]||'')}</textarea>${g?'':'<button class="btn pri" data-wgo>확인</button>'}</div>
     ${a&&!ldDone(a)?ldHtml(x.fr,a):a?`<div class="fqfb"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="color:var(--${g?'good':'bad'})">${a.ok?(q.h[x.id]?'✓ 정답 (힌트 봄)':'✓ 정답'):g?'✓ 다시 써서 맞혔어요':'✗ 정답은'}</b>${g?'':'<button class="btn sm" data-wov>사실 맞았어요</button>'}</div>
@@ -2099,7 +2099,7 @@ async function wrFix(n){
 // ---------- 🗣️ DELF 구술 1번 (Entretien dirigé): 질문마다 내 답 2~3개 · 외우기 · 시험관 모의 면접 ----------
 // 내 이야기가 들어 있어서 비공개 기록 저장소의 delf-oral.json에서 불러와요.
 // S.wr['o주제']={r:외우기 진도, p:{질문:고른 답 번호}, c:{질문:{f,k}} 내가 고친 답, s:{질문:[말해 본 횟수, 날짜]}} → ☁️ 동기화
-var ORD=null,ORS={load:false,err:''},OR={n:'',cnt:6,txt:false,all:false,ed:''},OX=null;
+var ORD=null,ORS={load:false,err:''},OR={n:'',cnt:6,txt:false,all:false,ed:'',busy:'',df:null,dk:null},OX=null;
 const OR_K='frstudy.delfor';
 if(location.hash==='#oral'&&!ONLY_SAY){dySub='oral';tab='diary'}
 function orData(){if(!ORD){try{ORD=JSON.parse(localStorage.getItem(OR_K))}catch(_){}}return ORD}
@@ -2118,7 +2118,7 @@ async function orLoad(){
 const orSit=n=>(orData()||{s:[]}).s.find(s=>s.n===n);
 const orRec=n=>S.wr[n]||(S.wr[n]={});
 // 답 목록: 준비한 답 2~3개 + 내가 직접 쓴 답
-const orOpts=(s,j)=>{const c=((S.wr[s.n]||{}).c||{})[j];return s.q[j].a.concat(c?[{f:c.f,k:c.k,e:'',g:'내가 직접 쓴 답',my:true}]:[])};
+const orOpts=(s,j)=>{const c=((S.wr[s.n]||{}).c||{})[j];return s.q[j].a.concat(c?[{f:c.f,k:c.k,e:'',g:c.g||'',w:c.w||'',o:c.o||'',my:true}]:[])};
 const orPick=(s,j)=>{const p=((S.wr[s.n]||{}).p||{})[j]||0;return p<orOpts(s,j).length?p:0};
 const orAlt=f=>(orData().alt||[]).reduce((l,[a,b])=>l.concat(l.filter(t=>t.includes(a)).map(t=>t.replace(a,b))),[f]);
 function orList(s){
@@ -2140,7 +2140,7 @@ function vOral(){
   if(WR.q)return wrQuiz();
   const s=OR.n&&orSit(OR.n);s?orTopic(d,s):orHome(d);
 }
-function orOpen(n){sqStop();ttsStop();OR.n=n;OR.ed='';WR.n=n;vOral();scrollTo(0,0)}
+function orOpen(n){sqStop();ttsStop();OR.n=n;OR.ed='';OR.df=OR.dk=null;WR.n=n;vOral();scrollTo(0,0)}
 function orHome(d){
   const tq=d.s.reduce((a,s)=>a+s.q.length,0);let said=0;
   const rows=d.s.map((s,i)=>{const [x,y]=wrCount(s,'o'),t=Object.keys((S.wr[s.n]||{}).s||{}).length;said+=t;return `<div class="item" data-oo="${s.n}" style="cursor:pointer"><span style="font-size:28px">${s.e}</span><div class="t"><b>${i+1}. ${esc(s.t)}</b> <span class="en" style="display:inline">${esc(s.en)}</span><div class="muted" style="font-size:13px">질문 ${s.q.length}개 · 외운 답 ${x} / ${y} · 말해 본 질문 ${t}</div><div class="bar" style="margin:6px 0 0"><i style="width:${y?x/y*100:0}%;background:var(--good)"></i></div></div><span class="muted">›</span></div>`}).join('');
@@ -2155,9 +2155,29 @@ function orHome(d){
   $('#ortx').onchange=e=>{OR.txt=e.target.checked};
   $('#orx').onclick=()=>oxStart(oxSet(d,OR.cnt),'exam');
 }
+// 내가 쓴 답 저장. 불어가 바뀌면 외운 기록은 새로 세요
+function orSave(s,j,v){const o=orRec(s.n),was=(o.c||{})[j];(o.c||(o.c={}))[j]=v;(o.p||(o.p={}))[j]=s.q[j].a.length;if(o.r&&(!was||was.f!==v.f))delete o.r[j+'.m'];save()}
+// ✏️ 일기와 같은 선생님 첨삭: 고친 문장 · 뜻 · 왜 고쳤는지 · 문법을 답에 같이 저장해요
+async function orFix(s,j,src){
+  if(OR.busy)return;const text=String(src||'').replace(/\s+/g,' ').trim();
+  if(!text){toast('답을 먼저 써 보세요');return}
+  if(!syncOn()){toast('☁️ 동기화를 연결하면 선생님 첨삭을 받을 수 있어요',2600);return}
+  const here=()=>tab==='diary'&&dySub==='oral'&&OR.n===s.n&&!WR.q&&!OX&&$('#orw'),re=()=>{if(here()){const y=scrollY;vOral();scrollTo(0,y)}};
+  if(OR.ed===j)OR.df=src;OR.busy=s.n+'.'+j;re();let fx=null,why='';
+  try{
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),60000);
+    const r=await fetch(DIARY_URL,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json','X-Sync-Token':SYNC.token},body:JSON.stringify({text})});
+    if(r.ok)fx=await r.json();else why=r.status===401?'동기화 토큰을 확인하지 못했어요.':((await r.json().catch(()=>({}))).error||'첨삭 서버가 지금 응답하지 않아요.');clearTimeout(t);
+  }catch(_){why='첨삭 서버에 연결하지 못했어요. 쓴 글은 그대로 있어요.'}
+  OR.busy='';const L=((fx&&fx.lines)||[]).filter(l=>String(l.corrected_text||'').trim()),all=k=>[...new Set(L.map(l=>String(l[k]||'').trim()).filter(Boolean))].join(' ');
+  if(!L.length){re();toast(why||'첨삭하지 못했어요',3000);return}
+  const f=L.map(l=>l.corrected_text.trim()).join(' '),ok=L.every(l=>l.kind==='fr_ok');
+  orSave(s,j,{f,k:all('meaning'),g:all('grammar')||'고칠 곳이 없어요.',w:ok?'':all('why'),o:text});
+  if(OR.ed===j){OR.ed='';OR.df=OR.dk=null}re();toast(ok?'맞는 문장이에요! 내 답으로 저장했어요 ✓':'고쳐서 내 답으로 저장했어요 ✓',2600);
+}
 function orTopic(d,s){
   const ix=d.s.indexOf(s),[x,y]=wrCount(s,'o');
-  const opt=(j,a,i)=>{const p=orPick(s,j)===i;return `<div class="oro ${p?'on':''}" data-yl="a${j}.${i}"><button class="orp" data-op="${j}.${i}" aria-label="이 답으로 고르기">${p?'●':'○'}</button><div style="flex:1;min-width:0"><div class="fr">${esc(a.f)}</div><div>${esc(a.k)}</div>${a.e?wrEn(a.e):''}<div class="muted" style="font-size:13px">📘 ${esc(a.g)}</div>${a.c?`<div style="font-size:13px;color:var(--bad)">⚠️ ${esc(a.c)}: 사실과 다르면 ✏️로 바꾸세요</div>`:''}</div><div style="flex:none">${wrBtns(a.f)}${a.my?'':wrStar(a.f,a.k,a.e)}</div></div>`};
+  const opt=(j,a,i)=>{const p=orPick(s,j)===i;return `<div class="oro ${p?'on':''}" data-yl="a${j}.${i}"><button class="orp" data-op="${j}.${i}" aria-label="이 답으로 고르기">${p?'●':'○'}</button><div style="flex:1;min-width:0"><div class="fr">${esc(a.f)}</div><div>${esc(a.k)}</div>${a.e?wrEn(a.e):enL(a.f)}${a.my?`<div class="muted" style="font-size:13px">✏️ 내가 쓴 답${a.g?' · 선생님 첨삭 ✓':''}</div>`:''}${a.o&&a.o!==a.f?`<div style="font-size:14px;margin-top:4px"><span class="muted">처음 쓴 문장:</span> ${esc(a.o)}</div>`:''}${a.w?`<div class="note">🔍 <b>왜 고쳤나요</b> ${esc(a.w)}</div>`:''}${a.my?a.g?`<div class="note">📘 <b>문법</b> ${esc(a.g)}</div>`:`<button class="btn sm" data-of="${j}" ${OR.busy?'disabled':''} style="margin-top:6px">${OR.busy===s.n+'.'+j?'선생님이 읽는 중…':'✏️ 선생님 첨삭 받기'}</button>`:`<div class="muted" style="font-size:13px">📘 ${esc(a.g)}</div>`}${a.c?`<div style="font-size:13px;color:var(--bad)">⚠️ ${esc(a.c)}: 사실과 다르면 ✏️로 바꾸세요</div>`:''}</div><div style="flex:none">${wrBtns(a.f)}${a.my?'':wrStar(a.f,a.k,a.e)}</div></div>`};
   $('#view').innerHTML=dySwitch()+`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn sm" id="orb">← 목록</button><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-on="${ix-1}" ${ix?'':'disabled'}>◀</button><b>${ix+1} / ${d.s.length}</b><button class="btn sm" data-on="${ix+1}" ${ix<d.s.length-1?'':'disabled'}>▶</button></div></div>
     <h2 style="margin:12px 0 2px">${s.e} ${esc(s.t)}</h2><div class="muted" style="font-size:14px">답마다 2~3가지가 있어요. 내 답으로 쓸 것을 ○ 눌러 고르세요. 외운 답 ${x} / ${y}</div>
     <div class="sqbar" style="position:static">${sqBtn('orall','▶ 질문과 내 답 이어 듣기')}${sqBtn('orslow','🐢 천천히')}</div>
@@ -2166,16 +2186,19 @@ function orTopic(d,s){
   ${s.q.map((q,j)=>{const c=((S.wr[s.n]||{}).c||{})[j]||{};return `<div class="card"><div data-yl="q${j}" class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:6px"><span class="shn">${j+1}</span><div style="flex:1;min-width:0"><div class="fr" style="font-size:19px;font-weight:700">${esc(q.v[0])}</div><div>${esc(q.k)}</div>${wrEn(q.e)}</div><div style="flex:none">${exBtns(q.v[0])}</div></div>
     ${q.v.length>1?`<div class="gbox"><b>이렇게도 물어요</b>${q.v.slice(1).map(v=>`<div class="row" style="flex-wrap:nowrap;gap:4px"><span class="fr" style="flex:1;font-size:15px">${esc(v)}</span>${exBtns(v)}</div>`).join('')}</div>`:''}
     ${orOpts(s,j).map((a,i)=>opt(j,a,i)).join('')}
-    ${OR.ed===String(j)?`<div class="gbox" style="margin-top:10px"><b>✏️ 내 말로 쓰기</b><textarea id="oef" data-fr rows="2" placeholder="불어 답" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-top:6px">${esc(c.f||q.a[orPick(s,j)]?.f||'')}</textarea><input type="text" id="oek" placeholder="한국어 뜻" value="${esc(c.k||'')}" style="margin-top:6px">${accBar()}<div class="row" style="margin-top:8px"><button class="btn sm pri" data-os="${j}">저장</button><button class="btn sm" data-oe="">닫기</button>${c.f?`<button class="btn sm" data-od="${j}">지우기</button>`:''}</div></div>`:`<button class="btn sm" data-oe="${j}" style="margin-top:10px">✏️ ${c.f?'내가 쓴 답 고치기':'내 말로 바꿔 쓰기'}</button>`}</div>`}).join('')}
+    ${OR.ed===String(j)?`<div class="gbox" style="margin-top:10px"><b>✏️ 내 말로 쓰기</b><div class="muted" style="font-size:13px;margin-top:4px">불어로 쓰거나 한국말로만 써도 돼요. 선생님이 고쳐서 문법 설명과 함께 저장해요.</div><textarea id="oef" data-fr rows="3" maxlength="300" placeholder="불어 또는 한국말" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-top:6px">${esc(OR.df??(c.f||q.a[orPick(s,j)]?.f||''))}</textarea><input type="text" id="oek" placeholder="한국어 뜻 (안 써도 돼요)" value="${esc(OR.dk??(c.k||''))}" style="margin-top:6px">${accBar()}<button class="btn pri big" data-of="${j}" ${OR.busy?'disabled':''} style="margin-top:8px">${OR.busy?'✏️ 선생님이 읽는 중… (10~20초)':'✏️ 선생님 첨삭 받고 저장'}</button><div class="row" style="margin-top:8px"><button class="btn sm" data-os="${j}" ${OR.busy?'disabled':''}>첨삭 없이 저장</button><button class="btn sm" data-oe="">닫기</button>${c.f?`<button class="btn sm" data-od="${j}">지우기</button>`:''}</div></div>`:`<button class="btn sm" data-oe="${j}" style="margin-top:10px">✏️ ${c.f?'내가 쓴 답 고치기':'내 말로 바꿔 쓰기'}</button>`}</div>`}).join('')}
   <div class="card"><h2>🔤 꼭 알 단어</h2>${s.w.map(x=>`<div class="item"><div class="t"><div class="fr">${frG(x[0])}</div><div>${esc(x[1])}</div>${wrEn(x[2])}</div>${wrBtns(x[0])}${wrStar(x[0],x[1],x[2])}</div>`).join('')}</div>
   ${ix<d.s.length-1?`<button class="btn pri big" data-on="${ix+1}">다음 주제: ${d.s[ix+1].e} ${esc(d.s[ix+1].t)} →</button>`:''}`;
   const V=$('#view'),re=()=>{const y=scrollY;vOral();scrollTo(0,y)},on=(q,f)=>V.querySelectorAll(q).forEach(b=>b.onclick=()=>f(b));
   $('#orb').onclick=()=>orOpen('');
   on('[data-on]',b=>orOpen(d.s[+b.dataset.on].n));
   on('[data-op]',b=>{const [j,i]=b.dataset.op.split('.').map(Number),o=orRec(s.n);sqStop();(o.p||(o.p={}))[j]=i;save();re()});
-  on('[data-oe]',b=>{OR.ed=b.dataset.oe;re()});
-  on('[data-os]',b=>{const j=b.dataset.os,f=$('#oef').value.trim(),k=$('#oek').value.trim();if(!f||!k){toast('불어 답과 한국어 뜻을 모두 써 주세요');return}
-    const o=orRec(s.n);(o.c||(o.c={}))[j]={f,k};(o.p||(o.p={}))[j]=s.q[j].a.length;if(o.r)delete o.r[j+'.m'];save();OR.ed='';re();toast('내 답으로 저장했어요')});
+  on('[data-oe]',b=>{OR.ed=b.dataset.oe;OR.df=OR.dk=null;re()});
+  // 쓰던 글은 화면이 다시 그려져도 남아요
+  const ef=$('#oef'),ek=$('#oek');if(ef){ef.oninput=()=>{OR.df=ef.value};ek.oninput=()=>{OR.dk=ek.value}}
+  on('[data-os]',b=>{const j=b.dataset.os,f=ef.value.trim(),k=ek.value.trim();if(!f||!k){toast('첨삭 없이 저장하려면 불어 답과 한국어 뜻을 모두 써 주세요',2600);return}
+    orSave(s,j,{f,k});OR.ed='';re();toast('내 답으로 저장했어요')});
+  on('[data-of]',b=>orFix(s,b.dataset.of,ef&&OR.ed===b.dataset.of?ef.value:((S.wr[s.n]||{}).c||{})[b.dataset.of]?.f));
   on('[data-od]',b=>{const j=b.dataset.od,o=orRec(s.n);if(o.c)delete o.c[j];if(o.p)delete o.p[j];if(o.r)delete o.r[j+'.m'];save();OR.ed='';re()});
   $('#ora').onchange=e=>{OR.all=e.target.checked;re()};
   $('#orw').onclick=()=>{WR.n=s.n;wrStart('o')};
