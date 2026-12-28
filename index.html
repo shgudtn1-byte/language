@@ -167,7 +167,7 @@ nav button{min-width:0}
 .vbt.vg1,.vbar .vg1,.vbc .vg1{background:#2f6fd6}.vbt.vg2,.vbar .vg2,.vbc .vg2{background:#1f8a55}.vbt.vg3,.vbar .vg3,.vbc .vg3{background:#c2410c}
 .vbk{flex:none;min-width:24px;text-align:right;color:var(--muted);font-size:12px;padding-top:4px}.vbar{display:flex;gap:2px;height:12px;border-radius:6px;overflow:hidden;margin:12px 0 4px}.vbr{border-top:1px solid var(--line);padding:8px 0;cursor:pointer}.vbl{display:flex;align-items:center;gap:8px}.vbn{width:24px;text-align:center;color:var(--muted);font-size:13px;flex:none}.vbw{flex:1;min-width:0}.vbw .fr{font-size:16px}.vbm{font-size:13px}.vbc{width:84px;flex:none;text-align:right;font-size:13px}.vbc i{display:block;height:6px;border-radius:3px;background:var(--soft);margin-top:3px;overflow:hidden}.vbc u{display:block;height:100%}
 .gvs{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px}.itg{flex-wrap:wrap;cursor:pointer}.itg:not(.open)>.gbox{display:none}.garr{white-space:nowrap;font-size:12px;color:var(--accent);margin-left:4px}.garr::after{content:' ▾'}.itg.open .garr::after{content:' ▴'}.itg>.t{flex:1 1 0;min-width:0}.itg>.gbox{flex:1 0 100%;box-sizing:border-box;margin-top:0}
-.gbox.fqg{font-size:14.5px;padding:10px 12px;margin-top:8px}.fqr{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}.fqr.ok{border-color:var(--good)}.fqr.no{border-color:var(--bad)}.fqq{display:flex;gap:8px;align-items:center;font-size:18px;margin-bottom:8px}.fqa{display:flex;gap:8px;align-items:stretch}.fqa textarea{flex:1;min-width:0;min-height:0;resize:none}.fqa .btn{white-space:nowrap}.fqfb{margin-top:10px}.shfr{font-size:18px;font-weight:600;margin:4px 0}.shacc{position:sticky;top:0;z-index:5;background:var(--card);padding:6px 0;margin-top:6px}.shacc .accents{margin:0;flex-wrap:nowrap;overflow-x:auto}.shacc .accents button{flex:0 0 auto}
+.gbox.ldx{font-size:14.5px;padding:10px 12px;margin-top:10px}.ldm{font-size:18px;font-weight:600;line-height:1.6;margin:6px 0;overflow-wrap:anywhere}.ldb{color:var(--accent);letter-spacing:.1em}.gbox.fqg{font-size:14.5px;padding:10px 12px;margin-top:8px}.fqr{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}.fqr.ok{border-color:var(--good)}.fqr.no{border-color:var(--bad)}.fqq{display:flex;gap:8px;align-items:center;font-size:18px;margin-bottom:8px}.fqa{display:flex;gap:8px;align-items:stretch}.fqa textarea{flex:1;min-width:0;min-height:0;resize:none}.fqa .btn{white-space:nowrap}.fqfb{margin-top:10px}.shfr{font-size:18px;font-weight:600;margin:4px 0}.shacc{position:sticky;top:0;z-index:5;background:var(--card);padding:6px 0;margin-top:6px}.shacc .accents{margin:0;flex-wrap:nowrap;overflow-x:auto}.shacc .accents button{flex:0 0 auto}
 .gbox{font-size:13px;line-height:1.5;background:var(--soft);border-radius:10px;padding:7px 10px;margin-top:6px}.gex{display:flex;gap:6px;align-items:flex-start;margin-top:4px}.gex .fr{font-size:14.5px;font-weight:600}
 .tag.vg{color:#fff;font-weight:700}.tag.vg1{background:#2f6fd6}.tag.vg2{background:#1f8a55}.tag.vg3{background:#c2410c}
 .seg.wrs{flex-wrap:wrap}.seg.wrs button{flex:1 1 30%;font-size:15px;white-space:nowrap;padding:9px 4px}.wrq{display:flex;gap:6px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.wrq:first-of-type{border-top:0}.wrd{margin:0 0 10px}.wrd summary{cursor:pointer;color:var(--accent);font-size:14px;padding:4px 0 8px}.wrr{border-top:1px solid var(--line);padding:10px 4px;cursor:pointer}.wrr .fr{font-size:17px;font-weight:600;line-height:1.35}.wrr:not(.open) .wrg,.wrhide .wrr:not(.open) .wrf{display:none}.wrp{margin-top:14px;padding:5px 10px;border-radius:8px;background:var(--soft);font-size:14px}
@@ -303,6 +303,37 @@ function diffHtml(ans,correct){
     return '<span class="miss">'+esc(w)+'</span>';
   }).join('');
 }
+// ---------- ✏️ 틀려도 그 자리에서 다시 쓰기: 중요한 단어를 3~4개 → 2개 → 1개만 가린 힌트 ----------
+// a: 한 문제의 상태 {v, ok(첫 답이 맞았나), lv(힌트 단계), hid(가린 단어), end:'fixed'|'shown'} — 점수와 오답노트는 첫 답으로 정해요
+const LD_STOP=new Set('le la les l un une des de du d au aux a et ou en y je j tu il elle on nous vous ils elles me m te t se s ce c ca ne n pas que qu qui est es suis sont ai as mon ma mes ton ta tes son sa ses notre votre nos vos leur leurs dans sur pour avec par si'.split(' '));
+const LD_EL=/^((?:[«"(]*)(?:jusqu|lorsqu|puisqu|qu|[ldjnsctm])['’])(?=[\p{L}\d])/iu;
+const ldSteps=n=>n>6?[4,2,1]:n>3?[3,2,1]:n===3?[2,1,'a']:[1,'a','b'];
+const ldDone=a=>!!a&&(a.ok||!!a.end),ldGood=a=>!!a&&(a.ok||a.end==='fixed');
+function ldHide(fr,ans,prev,c){
+  const T=fr.split(/(\s+)/),mine=new Set(norm(ans,true).split(' ')),n=typeof c==='number'?c:1;
+  return (prev||T.map((w,i)=>i).filter(i=>/[\p{L}\d]/u.test(T[i]))).map(i=>{
+    const k=norm(T[i].replace(LD_EL,''),false);
+    return [(LD_STOP.has(k)?0:2+Math.min(k.length,8)/8)+(mine.has(norm(T[i],true))?0:1),i]}).sort((a,b)=>b[0]-a[0]||a[1]-b[1]).slice(0,n).map(x=>x[1]);
+}
+// 다시 쓴 답을 확인하고 다음 힌트로 넘어가요. 맞으면 true
+function ldTry(a,fr,v,r){
+  if(r.ok){a.end='fixed';a.v=v;a.note=r.note||'';return true}
+  if(a.end==='shown'){toast(String(v).trim()?'아직 조금 달라요. 정답을 보고 다시 써 보세요':'정답을 보고 써 보세요');return false}
+  a.v=v;a.note=r.note||'';a.lv=(a.lv||0)+1;
+  const c=ldSteps(fr.split(/\s+/).filter(w=>/[\p{L}\d]/u.test(w)).length)[a.lv-1];
+  if(!c)a.end='shown';else{a.c=c;a.hid=ldHide(fr,v,a.hid,c)}
+  return false;
+}
+function ldMask(fr,a){
+  return fr.split(/(\s+)/).map((w,i)=>{
+    if(!a.hid.includes(i))return esc(w);
+    const pre=(w.match(LD_EL)||[''])[0],core=w.slice(pre.length),L=(core.match(/[\p{L}\d]/gu)||[]).length,open=a.c==='a'?1:a.c==='b'?Math.ceil(L/2):0;let k=0;
+    return esc(pre)+`<span class="ldb">${core.replace(/[\p{L}\d]/gu,ch=>k++<open?ch:'_').replace(/[&<>"]/g,esc)}</span>`}).join('');
+}
+const ldHtml=(fr,a)=>`<div class="gbox ldx"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>💡 힌트 ${a.lv}/3 · ${a.c==='a'?'첫 글자만 보여요':a.c==='b'?'앞 글자 절반이 보여요':`빈칸 ${a.hid.length}개`}</b><button class="btn sm" data-ldx>정답 보기</button></div>
+  <div class="ldm">${ldMask(fr,a)}</div>${a.note?`<div>⚠️ ${esc(a.note)}</div>`:''}<div class="muted">위 칸에서 고쳐 쓰고 <b>확인</b>을 눌러요.</div></div>`;
+const ldEnd=e=>{if(e){e.focus({preventScroll:true});const n=e.value.length;try{e.setSelectionRange(n,n)}catch(_){}}};
+const LD_PH='정답을 보고 한 번 써 보세요';
 // 🎤 음성 인식 결과는 조금씩 달라요 (le/la, 철자 한두 개, 숫자) — 너그럽게 비교해요
 function editDist(a,b){
   if(a===b)return 0;if(!a.length)return b.length;if(!b.length)return a.length;
@@ -1191,16 +1222,16 @@ function fqNew(){
 }
 const fqItems=()=>FQ.ids.map(byId).filter(Boolean);
 function fqRow(x,i){
-  const a=FQ.a[x.id];
-  return `<div class="fqr ${a?(a.ok?'ok':'no'):''}" data-fq="${esc(x.id)}">
+  const a=FQ.a[x.id],g=ldGood(a);
+  return `<div class="fqr ${a?(g?'ok':'no'):''}" data-fq="${esc(x.id)}">
     <div class="fqq"><span class="shn">${i+1}</span><div><b>${esc(x.ko)}</b>${enL(x.fr)}</div></div>
-    <div class="fqa"><textarea data-fr rows="${x.fr.length>30?2:1}" placeholder="불어로" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${a?'disabled':''}>${esc(a?a.v:FQ.v[x.id]||'')}</textarea>${a?'':'<button class="btn pri" data-fqgo>확인</button>'}</div>
-    ${a?fqFb(x,a):''}</div>`;
+    <div class="fqa"><textarea data-fr rows="${x.fr.length>30?2:1}" placeholder="${a&&a.end?LD_PH:'불어로'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${g?'disabled':''}>${esc(g?a.v:FQ.v[x.id]||'')}</textarea>${g?'':'<button class="btn pri" data-fqgo>확인</button>'}</div>
+    ${a?(ldDone(a)?fqFb(x,a):ldHtml(x.fr,a)):''}</div>`;
 }
 function fqDraw(){
   $('#view').innerHTML=`<div class="card">
     <div class="row" style="justify-content:space-between;margin-bottom:6px"><b>✍️ 한국말 보고 불어로 만들기</b><button class="btn sm" id="fqq">닫기</button></div>
-    <div class="muted">답을 쓰고 <b>확인</b>을 누르면 바로 밑에 정답과 📘 문법 설명이 나와요. 모르면 빈칸으로 확인하세요.</div>
+    <div class="muted">답을 쓰고 <b>확인</b>을 눌러요. 틀리면 💡 힌트를 보고 <b>그 자리에서 다시</b> 써요. 빈칸이 3~4개 → 2개 → 1개로 줄어요. 점수는 첫 답으로 정해요.</div>
     <div class="shacc" id="fqacc">${accBar()}</div>
     <div id="fqrows">${fqItems().map(fqRow).join('')}</div><div id="fqend"></div></div>`;
   $('#fqq').onclick=()=>{fqSave();FQ=null;render();scrollTo(0,0)};
@@ -1208,16 +1239,27 @@ function fqDraw(){
   R.oninput=e=>{const r=e.target.closest('[data-fq]');if(r)FQ.v[r.dataset.fq]=e.target.value};
   R.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.matches('textarea')){e.preventDefault();fqCheck(e.target.closest('[data-fq]').dataset.fq)}};
   R.onclick=e=>{const r=e.target.closest('[data-fq]');if(!r)return;
-    if(e.target.closest('[data-fqgo]'))fqCheck(r.dataset.fq);else if(e.target.closest('[data-fqovr]'))fqOver(r.dataset.fq)};
+    if(e.target.closest('[data-fqgo]'))fqCheck(r.dataset.fq);else if(e.target.closest('[data-ldx]'))fqShow(r.dataset.fq);else if(e.target.closest('[data-fqovr]'))fqOver(r.dataset.fq)};
   fqFoot();
 }
 const fqEl=id=>document.querySelector(`[data-fq="${CSS.escape(id)}"]`);
 function fqPaint(id){const e=fqEl(id),k=fqItems().findIndex(x=>x.id===id);if(e&&k>=0)e.outerHTML=fqRow(byId(id),k)}
 function fqCheck(id){
-  const x=byId(id),e=fqEl(id);if(!x||!e||FQ.a[id])return;
-  const v=e.querySelector('textarea').value,r=gradeFrS(v,x);FQ.a[id]={v,ok:r.ok,note:r.note};
-  if(recAtt(id,r.ok,'sheetfr'))toast('✨ 오답노트에서 졸업했어요');
-  rdMark(FQ.rd,id);if(fqItems().every(y=>FQ.a[y.id]))fqSave();save();fqPaint(id);fqFoot();speak(x.fr);if(!gOk(x))fqGram(x);
+  const x=byId(id),e=fqEl(id);let a=FQ.a[id];if(!x||!e||ldGood(a))return;
+  const v=e.querySelector('textarea').value,r=gradeFrS(v,x),was=ldDone(a);
+  if(!a){
+    a=FQ.a[id]={v,ok:r.ok,note:r.note};
+    if(recAtt(id,r.ok,'sheetfr'))toast('✨ 오답노트에서 졸업했어요');
+    rdMark(FQ.rd,id);if(fqItems().every(y=>FQ.a[y.id]))fqSave();save();
+  }
+  if(!a.ok)ldTry(a,x.fr,v,r);
+  fqAfter(id,v,was);
+}
+function fqShow(id){const a=FQ.a[id];if(!a||ldDone(a))return;a.end='shown';fqAfter(id,'',false)}
+function fqAfter(id,v,was){
+  const x=byId(id),a=FQ.a[id];FQ.v[id]=a.end==='shown'&&!was?'':v;
+  fqPaint(id);fqFoot();if(!ldGood(a))ldEnd(fqEl(id)?.querySelector('textarea'));
+  if(ldDone(a)&&(!was||ldGood(a)))speak(x.fr);if(ldDone(a)&&!was&&!gOk(x))fqGram(x);
 }
 // 비슷하게 맞게 썼을 때: 틀림 기록을 맞음으로 바꿔요
 function fqOver(id){
@@ -1233,17 +1275,17 @@ function fqSave(){
   FQ.h={d:today(),at:timeNow(),s:'sheetfr',score:R.filter(r=>r[1].ok).length,total:R.length,wrong:R.filter(r=>!r[1].ok).map(r=>r[0])};S.history.push(FQ.h);save();
 }
 function fqFoot(){
-  const its=fqItems(),n=its.filter(x=>FQ.a[x.id]).length,E=$('#fqend');if(!E)return;
+  const its=fqItems(),n=its.filter(x=>ldDone(FQ.a[x.id])).length,E=$('#fqend'),fx=its.filter(x=>FQ.a[x.id]?.end==='fixed'&&!FQ.a[x.id].ok).length;if(!E)return;
+  $('#fqacc')?.classList.toggle('hide',its.every(x=>ldGood(FQ.a[x.id])));
   if(n<its.length){E.innerHTML='';return}
-  $('#fqacc')?.classList.add('hide');
   const nx=rdInfo('sheetfr'),lap=nx.round>FQ.rd.round;
-  E.innerHTML=`<div style="text-align:center;margin-top:14px"><b style="font-size:24px">${its.filter(x=>FQ.a[x.id].ok).length} / ${its.length}</b><div class="muted" style="font-size:13px;margin:4px 0 8px">${lap?`🎉 ${nx.total}개를 한 번씩 다 봤어요!`:rdText(nx)}</div></div>
+  E.innerHTML=`<div style="text-align:center;margin-top:14px"><b style="font-size:24px">${its.filter(x=>FQ.a[x.id].ok).length} / ${its.length}</b>${fx?`<div style="margin-top:2px">✏️ 다시 써서 맞힌 것 ${fx}개</div>`:''}<div class="muted" style="font-size:13px;margin:4px 0 8px">${lap?`🎉 ${nx.total}개를 한 번씩 다 봤어요!`:rdText(nx)}</div></div>
     <button class="btn pri big" id="fqnew">${lap?`🔄 ${nx.round}바퀴째 시작`:`다음 ${Math.min(FQ_N,nx.left.length)}개 →`}</button>`;
   $('#fqnew').onclick=fqNew;
 }
 function fqFb(x,a){
-  return `<div class="fqfb"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="color:var(--${a.ok?'good':'bad'})">${a.ok?'✓ 정답':'✗ 정답은'}</b>${a.ok?'':'<button class="btn sm" data-fqovr>사실 맞았어요</button>'}</div>
-    <div class="shfr">${a.ok?frG(x.fr):diffHtml(a.v,x.fr)} <button class="ib" data-say="${esc(x.fr)}" title="듣기">🔊</button> <button class="ib" data-say="${esc(x.fr)}" data-slow="1" title="천천히">🐢</button></div>
+  return `<div class="fqfb"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="color:var(--${ldGood(a)?'good':'bad'})">${a.ok?'✓ 정답':a.end==='fixed'?'✓ 다시 써서 맞혔어요':'✗ 정답은'}</b>${ldGood(a)?'':'<button class="btn sm" data-fqovr>사실 맞았어요</button>'}</div>
+    <div class="shfr">${ldGood(a)||!a.v.trim()?frG(x.fr):diffHtml(a.v,x.fr)} <button class="ib" data-say="${esc(x.fr)}" title="듣기">🔊</button> <button class="ib" data-say="${esc(x.fr)}" data-slow="1" title="천천히">🐢</button></div>
     ${x.pron?`<div class="pron">${esc(x.pron)}</div>`:''}${a.note?`<div class="muted">💡 ${esc(a.note)}</div>`:''}</div>
     <div data-fqg>${fqGramHtml(x)}</div>`;
 }
@@ -1252,7 +1294,7 @@ const fqGramHtml=x=>gOk(x)?gramHtml(x.g).replace('class="gbox"','class="gbox fqg
 async function fqGram(x){
   if(!syncOn())return;let g=null;try{g=(await gramFetch([{fr:x.fr,ko:x.ko}]))[0]}catch(_){}
   const y=S.items.find(i=>i.id===x.id);if(g&&y&&y.fr===x.fr&&!gOk(y)){gramPut(y,g);save()}
-  const e=FQ&&FQ.a[x.id]&&fqEl(x.id);if(!e)return;if(!g)FQ.a[x.id].ge=1;e.querySelector('[data-fqg]').innerHTML=fqGramHtml(y||x);
+  const e=FQ&&FQ.a[x.id]&&fqEl(x.id);if(!e)return;if(!g)FQ.a[x.id].ge=1;const G=e.querySelector('[data-fqg]');if(G)G.innerHTML=fqGramHtml(y||x);
 }
 // ---------- 📄 단어 시험지: 30개 한 장 ----------
 var SH=null;
@@ -1352,31 +1394,35 @@ function dtMark(x,ok){
 }
 function dqDraw(){
   if(DQ.i>=DQ.qs.length)return dqEnd();
-  const x=DQ.qs[DQ.i],a=DQ.ans;
+  const x=DQ.qs[DQ.i],a=DQ.ans,g=ldGood(a),dn=ldDone(a);
   $('#view').innerHTML=`<div class="card">
     <div class="row" style="justify-content:space-between;margin-bottom:6px"><span class="muted">📔 일기 표현 시험 · ${DQ.i+1} / ${DQ.qs.length}</span><button class="btn sm" id="dqq">그만하기</button></div>
     <div class="bar"><i style="width:${DQ.i/DQ.qs.length*100}%"></i></div>
     <div class="qtype">${x.kind==='mine'?'✍️ 내가 일기에 쓴 문장':'🗣️ 현지에서 쓰는 표현'} · ${dayLabel(x.d)} 일기</div>
     <div class="muted">이 말을 <b>불어로</b> 써 보세요</div>
     <div class="prompt">${esc(x.ko)}</div>${enL(x.fr)}
-    <input type="text" id="dqa" data-fr placeholder="불어로 입력" autocomplete="off" autocapitalize="off" spellcheck="false" ${a?'disabled':''} value="${esc(a?a.v:'')}">${a?'':accBar()}
-    <div id="dqfb">${a?dqFb(x,a):''}</div>
-    <div style="margin-top:14px"><button class="btn pri big" id="dqgo">${a?(DQ.i+1<DQ.qs.length?'다음 →':'결과 보기'):'확인'}</button></div></div>`;
+    <input type="text" id="dqa" data-fr placeholder="${a&&a.end?LD_PH:'불어로 입력'}" autocomplete="off" autocapitalize="off" spellcheck="false" ${g?'disabled':''} value="${esc(a&&a.end!=='shown'?a.v:'')}">${g?'':accBar()}
+    <div id="dqfb">${dn?dqFb(x,a):a?ldHtml(x.fr,a):''}</div>
+    <div style="margin-top:14px"><button class="btn pri big" id="dqgo">${dn?(DQ.i+1<DQ.qs.length?'다음 →':'결과 보기'):a?'다시 확인':'확인'}</button></div></div>`;
   $('#dqq').onclick=()=>{if(DQ.res.length&&!confirm('시험을 끝낼까요? 지금까지 결과는 저장돼요.'))return;DQ.i=DQ.qs.length;dqDraw()};
-  const inp=$('#dqa');if(!a)inp.focus();
-  inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();go()}};
+  const inp=$('#dqa');if(!g)ldEnd(inp);
+  const lx=$('#dqfb [data-ldx]');if(lx)lx.onclick=()=>{a.end='shown';dqDraw();speak(x.fr)};
+  inp.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(a&&a.end==='shown'&&inp.value.trim())again();else go()}};
   $('#dqgo').onclick=go;bindDqFb(x);
   function go(){
-    if(DQ.ans){DQ.ans=null;DQ.i++;dqDraw();scrollTo(0,0);return}
-    const v=inp.value,r=gradeFr(v,x.fr);DQ.ans={v,ok:r.ok,note:r.note};DQ.res.push({x,ok:r.ok});dtMark(x,r.ok);save();dqDraw();speak(x.fr);
+    if(dn){DQ.ans=null;DQ.i++;dqDraw();scrollTo(0,0);return}
+    if(a)return again();
+    const v=inp.value,r=gradeFr(v,x.fr),n=DQ.ans={v,ok:r.ok,note:r.note};DQ.res.push({x,ok:r.ok});dtMark(x,r.ok);save();
+    if(!r.ok)ldTry(n,x.fr,v,r);dqDraw();if(r.ok)speak(x.fr);
   }
+  function again(){const v=inp.value;ldTry(a,x.fr,v,gradeFr(v,x.fr));if(dn&&!ldGood(a))return;dqDraw();if(ldDone(a))speak(x.fr)}
 }
 function dqFb(x,a){
   const loc=(x.local||[]).filter(l=>dtKey(l.fr)!==x.k);
-  return `<div class="fb ${a.ok?'ok':'no'}"><h3>${a.ok?'정답! 🎉':'아쉬워요 — 다음에 먼저 다시 나와요'}</h3>
-    <div class="prompt" style="margin:6px 0">${a.ok?frG(x.fr):diffHtml(a.v,x.fr)} <button class="ib" data-say="${esc(x.fr)}">🔊</button> <button class="ib" data-say="${esc(x.fr)}" data-slow="1">🐢</button></div>
+  return `<div class="fb ${ldGood(a)?'ok':'no'}"><h3>${a.ok?'정답! 🎉':ldGood(a)?'다시 써서 맞혔어요! 👍':'아쉬워요 — 다음에 먼저 다시 나와요'}</h3>
+    <div class="prompt" style="margin:6px 0">${ldGood(a)||!a.v.trim()?frG(x.fr):diffHtml(a.v,x.fr)} <button class="ib" data-say="${esc(x.fr)}">🔊</button> <button class="ib" data-say="${esc(x.fr)}" data-slow="1">🐢</button></div>
     ${x.pron?`<div class="pron">${esc(x.pron)}</div>`:''}<div class="muted">내 답: ${esc(a.v)||'(빈칸)'}</div>${a.note?`<div style="margin-top:6px">⚠️ ${a.note}</div>`:''}
-    ${!a.ok?`<div style="margin-top:8px"><button class="btn sm" id="dqovr">사실 맞았어요</button></div>`:''}</div>
+    ${!ldGood(a)?`<div style="margin-top:8px"><button class="btn sm" id="dqovr">사실 맞았어요</button></div>`:''}</div>
     ${loc.length?`<div class="note" style="margin-top:10px">🗣️ <b>현지에서는 이렇게도</b>${loc.map(l=>`<div class="row" style="gap:6px;margin-top:3px;flex-wrap:nowrap"><div style="flex:1"><span class="fr">${esc(l.fr)}</span> — ${esc(l.ko)}${enL(l.fr)}</div><button class="ib" data-say="${esc(l.fr)}">🔊</button></div>`).join('')}</div>`:''}
     <div id="dqmore" style="margin-top:10px"><button class="btn sm" id="dqmb">🗣️ 현지 표현 더 추천받기</button> <span class="muted" style="font-size:12px">새 표현은 다음 시험에도 나와요</span></div>`;
 }
@@ -1525,24 +1571,38 @@ function vQuestion(){
     <div id="fb"></div>
     <div style="margin-top:14px"><button class="btn pri big" id="act">${q.type==='speak'?'건너뛰기':q.type==='say'?'모르겠어요 (정답 보기)':'확인'}</button></div>
   </div>`;
-  T.answered=false;
+  T.answered=false;const ld=T.ld&&T.ld.i===T.i?T.ld:(T.ld={i:T.i});
   const hb=$('#hintb');if(hb)hb.onclick=()=>{$('#hint').classList.remove('hide');hb.remove();(a2||a1)?.focus()};
   $('#quit').onclick=()=>{if(confirm('테스트를 끝낼까요? 지금까지 결과는 저장돼요.'))finish()};
   const a1=$('#a1'),a2=$('#a2');
   if(q.type==='dict'||q.type==='both'||q.type==='ear'||(q.type==='speak'&&T.session==='words'))setTimeout(()=>speak(it.fr),250);
   (a2||a1)?.focus();
   if(a2)a2.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();a1?a1.focus():act()}};
-  if(a1)a1.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();act()}};
+  if(a1)a1.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();if(T.answered&&ld.end==='shown'&&a1.value.trim())copy();else act()}};
   $('#act').onclick=act;
+  // 틀리면 힌트를 보고 그 자리에서 다시 (첫 답이 틀린 것은 오답노트에 남아요)
+  function ldDraw(){
+    if(ld.end)return ldFin();
+    $('#fb').innerHTML=ldHtml(it.fr,ld)+(q.type==='both'?`<div class="muted" style="margin-top:6px">한국어 뜻: ${ld.koOk?'✓ 맞았어요':'✗ '+esc(it.ko)}</div>`:'');
+    if(a2)a2.disabled=true;$('#act').textContent='다시 확인';$('#fb [data-ldx]').onclick=()=>{ld.end='shown';ldFin()};ldEnd(a1);
+  }
+  function ldFin(){
+    const good=ld.end==='fixed';answer(false,{fr:ld.v,ko:ld.ko,frOk:good,koOk:ld.koOk,note:ld.note,ld:ld.end});
+    if(!good){a1.disabled=false;a1.value='';a1.placeholder=LD_PH;ldEnd(a1)}
+  }
+  function copy(){if(gradeFr(a1.value,it.fr).ok){ld.end='fixed';a1.disabled=true;toast('맞게 썼어요 👍');speak(it.fr);$('#act').focus()}else toast('아직 조금 달라요. 정답을 보고 다시 써 보세요')}
   function act(){
     if(T.answered)return next();
     if(q.type==='speak'||q.type==='say')return answer(false,{heard:''},'건너뜀');
     if(q.type==='ear'){const k=gradeKoS(a2.value,it.ko);return answer(k,{ko:a2.value,koOk:k,ear:true})}
     const r=gradeFr(a1.value,it.fr);
+    if(ld.lv){ldTry(ld,it.fr,a1.value,r);return ldDraw()}
     let ok=r.ok,koOk=true;
     if(q.type==='both'){koOk=gradeKo(a2.value,it.ko);ok=ok&&koOk}
+    if(!r.ok){T.cur={id:it.id,type:q.type,ok:false};ld.koOk=koOk;ld.ko=a2?.value;ldTry(ld,it.fr,a1.value,r);return ldDraw()}
     answer(ok,{fr:a1.value,ko:a2?.value,frOk:r.ok,koOk,note:r.note});
   }
+  if(ld.lv&&T.cur)ldDraw();
   if(q.type==='speak'||q.type==='say'){
     if(SR){
       const mic=$('#mic');let rec=null;
@@ -1601,8 +1661,8 @@ function vQuestion(){
         <div class="muted" style="margin-top:6px">내 답: ${esc(info.fr)||'(빈칸)'}${q.type==='both'?` / 뜻: ${esc(info.ko)||'(빈칸)'} ${info.koOk?'✓':'✗'}`:''}</div>
         ${info.note?`<div style="margin-top:6px">⚠️ ${info.note}</div>`:''}`;
     }
-    fb.innerHTML=`<div class="fb ${ok?'ok':'no'}"><h3>${ok?'정답! 🎉':'아쉬워요 — 오답노트에 저장할게요'}</h3>${detail}
-      ${!ok&&!info.self&&info.heard!==''?`<div style="margin-top:10px"><button class="btn sm" id="ovr">사실 맞았어요 (비슷한 뜻 등)</button></div>`:''}</div>`;
+    fb.innerHTML=`<div class="fb ${ok?'ok':'no'}"><h3>${ok?'정답! 🎉':info.ld==='fixed'?'다시 써서 맞혔어요! 👍 오답노트에도 넣어 둘게요':'아쉬워요 — 오답노트에 저장할게요'}</h3>${detail}
+      ${!ok&&!info.self&&info.heard!==''&&info.ld!=='fixed'?`<div style="margin-top:10px"><button class="btn sm" id="ovr">사실 맞았어요 (비슷한 뜻 등)</button></div>`:''}</div>`;
     const ovr=$('#ovr');if(ovr)ovr.onclick=()=>{T.cur.ok=true;fb.querySelector('.fb').className='fb ok';fb.querySelector('h3').textContent='맞은 걸로 처리했어요 ✓';ovr.remove()};
     if(!ok&&q.type!=='speak')speak(it.fr);
     $('#act').textContent=T.i+1<T.qs.length?'다음 →':'결과 보기';
@@ -1619,7 +1679,7 @@ function record(r){
 }
 function next(){record(T.cur);T.cur=null;T.i++;if(T.i>=T.qs.length)finish();else vQuestion()}
 function finish(){
-  if(T.cur&&T.answered){record(T.cur);T.cur=null}
+  if(T.cur){record(T.cur);T.cur=null}
   T.done=true;
   const score=T.res.filter(r=>r.ok).length;
   if(T.session&&T.session!=='words'&&T.res.length){const l=S.log[today()]||(S.log[today()]={});l[T.session]={score,total:T.res.length}}
@@ -1955,7 +2015,7 @@ function wrWords(s){
   return L('i','🧩 숙어')+L('w','🔤 단어')+`<button class="btn big" data-wt="q">다음: ✍️ 외우기 →</button>`;
 }
 function wrQTab(s){
-  return `<div class="card"><h2>✍️ 한국말 보고 불어로 쓰기</h2><div class="muted">${WR_N}개씩 나와요. 막히면 💡 힌트로 첫 글자를 볼 수 있어요. 힌트 없이 2번 이어서 맞히면 🟢 외운 것이에요.</div>
+  return `<div class="card"><h2>✍️ 한국말 보고 불어로 쓰기</h2><div class="muted">${WR_N}개씩 나와요. 막히면 💡 힌트로 첫 글자를 볼 수 있어요. 틀리면 빈칸 힌트(3~4개 → 2개 → 1개)를 보고 그 자리에서 다시 써요. 힌트 없이 2번 이어서 맞히면 🟢 외운 것이에요.</div>
     ${WR_KS.map(([k,l])=>{const [a,b]=wrCount(s,k);return `<div class="item"><div class="t"><b>${l}</b><div class="muted" style="font-size:13px">외운 것 ${a} / ${b}</div><div class="bar" style="margin:6px 0 0"><i style="width:${a/b*100}%;background:var(--good)"></i></div></div><button class="btn ${k==='s'?'pri':''}" data-wq="${k}">시작</button></div>`}).join('')}</div>
     <button class="btn big" data-wt="m">다음: 📝 내 편지 쓰기 →</button>`;
 }
@@ -1964,24 +2024,27 @@ function wrPick(n,k){const l=wrList(wrSit(n),k),r=l.filter(x=>!wrOkd(n,x.id));re
 function wrStart(k){sqStop();WR.q={n:WR.n,k,ids:wrPick(WR.n,k),v:{},a:{},h:{}};vWrite();scrollTo(0,0)}
 function wrQuiz(){
   const q=WR.q,s=wrSit(q.n),M=new Map(wrList(s,q.k).map(x=>[x.id,x])),its=q.ids.map(i=>M.get(i)).filter(Boolean);
-  const row=(x,i)=>{const a=q.a[x.id];return `<div class="fqr ${a?(a.ok?'ok':'no'):''}" data-wi="${x.id}"><div class="fqq"><span class="shn">${i+1}</span><div style="flex:1"><b>${esc(x.ko)}</b>${wrEn(x.en)}</div>${a||q.h[x.id]?'':'<button class="btn sm" data-wh>💡 힌트</button>'}</div>
+  const row=(x,i)=>{const a=q.a[x.id],g=ldGood(a);return `<div class="fqr ${a?(g?'ok':'no'):''}" data-wi="${x.id}"><div class="fqq"><span class="shn">${i+1}</span><div style="flex:1"><b>${esc(x.ko)}</b>${wrEn(x.en)}</div>${a||q.h[x.id]?'':'<button class="btn sm" data-wh>💡 힌트</button>'}</div>
     ${q.h[x.id]&&!a?`<div class="gbox" style="margin:0 0 8px;font-size:15px;letter-spacing:.04em">💡 ${esc(wrHint(x.fr))}</div>`:''}
-    <div class="fqa"><textarea data-fr rows="${x.fr.length>60?3:x.fr.length>30?2:1}" placeholder="불어로" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${a?'disabled':''}>${esc(a?a.v:q.v[x.id]||'')}</textarea>${a?'':'<button class="btn pri" data-wgo>확인</button>'}</div>
-    ${a?`<div class="fqfb"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="color:var(--${a.ok?'good':'bad'})">${a.ok?(q.h[x.id]?'✓ 정답 (힌트 봄)':'✓ 정답'):'✗ 정답은'}</b>${a.ok?'':'<button class="btn sm" data-wov>사실 맞았어요</button>'}</div>
-      <div class="shfr">${a.ok||!a.v.trim()?esc(x.fr):diffHtml(a.v,x.fr)} ${wrBtns(x.fr)}</div>${a.note?`<div class="muted">💡 ${esc(a.note)}</div>`:''}</div>${x.g?`<div class="gbox fqg">📘 ${esc(x.g)}${x.cn?`<div style="margin-top:4px">✏️ ${esc(x.cn)}</div>`:''}</div>`:''}`:''}</div>`};
-  const done=its.every(x=>q.a[x.id]);const [c,t]=wrCount(s,q.k);
+    <div class="fqa"><textarea data-fr rows="${x.fr.length>60?3:x.fr.length>30?2:1}" placeholder="${a&&a.end?LD_PH:'불어로'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${g?'disabled':''}>${esc(g?a.v:q.v[x.id]||'')}</textarea>${g?'':'<button class="btn pri" data-wgo>확인</button>'}</div>
+    ${a&&!ldDone(a)?ldHtml(x.fr,a):a?`<div class="fqfb"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="color:var(--${g?'good':'bad'})">${a.ok?(q.h[x.id]?'✓ 정답 (힌트 봄)':'✓ 정답'):g?'✓ 다시 써서 맞혔어요':'✗ 정답은'}</b>${g?'':'<button class="btn sm" data-wov>사실 맞았어요</button>'}</div>
+      <div class="shfr">${g||!a.v.trim()?esc(x.fr):diffHtml(a.v,x.fr)} ${wrBtns(x.fr)}</div>${a.note?`<div class="muted">💡 ${esc(a.note)}</div>`:''}</div>${x.g?`<div class="gbox fqg">📘 ${esc(x.g)}${x.cn?`<div style="margin-top:4px">✏️ ${esc(x.cn)}</div>`:''}</div>`:''}`:''}</div>`};
+  const done=its.every(x=>ldDone(q.a[x.id])),fxn=its.filter(x=>q.a[x.id]&&!q.a[x.id].ok&&q.a[x.id].end==='fixed').length;const [c,t]=wrCount(s,q.k);
   $('#view').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px;flex-wrap:nowrap"><b>${s.e} ${s.n}. ${WR_KS.find(x=>x[0]===q.k)[1]}</b><button class="btn sm" id="wqx">닫기</button></div>
-    ${done?'':`<div class="shacc">${accBar()}</div>`}<div id="wqr">${its.map(row).join('')}</div>
-    ${done?`<div style="text-align:center;margin-top:14px"><b style="font-size:24px">${its.filter(x=>q.a[x.id].ok).length} / ${its.length}</b><div class="muted" style="margin:4px 0 8px">${c===t?'🎉 모두 외웠어요!':`외운 것 ${c} / ${t}`}</div></div><button class="btn pri big" id="wqn">${c===t?'🔄 처음부터 다시':'다음 문제 →'}</button>`:''}</div>`;
+    ${its.every(x=>ldGood(q.a[x.id]))?'':`<div class="shacc">${accBar()}</div>`}<div id="wqr">${its.map(row).join('')}</div>
+    ${done?`<div style="text-align:center;margin-top:14px"><b style="font-size:24px">${its.filter(x=>q.a[x.id].ok).length} / ${its.length}</b>${fxn?`<div style="margin-top:2px">✏️ 다시 써서 맞힌 것 ${fxn}개</div>`:''}<div class="muted" style="margin:4px 0 8px">${c===t?'🎉 모두 외웠어요!':`외운 것 ${c} / ${t}`}</div></div><button class="btn pri big" id="wqn">${c===t?'🔄 처음부터 다시':'다음 문제 →'}</button>`:''}</div>`;
   $('#wqx').onclick=()=>{ttsStop();WR.q=null;WR.tab='q';vWrite();scrollTo(0,0)};
   const nx=$('#wqn');if(nx)nx.onclick=()=>wrStart(q.k);
   const R=$('#wqr'),idOf=e=>e.closest('[data-wi]')?.dataset.wi;
-  const re=(id,foc)=>{const y=scrollY;wrQuiz();scrollTo(0,y);if(foc)R0(id)?.focus({preventScroll:true})},R0=id=>document.querySelector(`[data-wi="${id}"] textarea`);
-  const go=id=>{const x=M.get(id);if(q.a[id])return;const v=R0(id).value,r=wrGrade(v,x);q.a[id]={v,ok:r.ok,note:r.note,was:wrRec(q.n,id)};
-    wrPut(q.n,id,r.ok?(q.h[id]?2:1):0);re(id);speak(x.fr)};
+  const re=(id,foc)=>{const y=scrollY;wrQuiz();scrollTo(0,y);if(foc)ldEnd(R0(id))},R0=id=>document.querySelector(`[data-wi="${id}"] textarea`);
+  const after=(id,v,was)=>{const a=q.a[id];q.v[id]=a.end==='shown'&&!was?'':v;re(id,!ldGood(a));if(ldDone(a)&&(!was||ldGood(a)))speak(M.get(id).fr)};
+  const go=id=>{const x=M.get(id);let a=q.a[id];if(ldGood(a))return;const v=R0(id).value,r=wrGrade(v,x),was=ldDone(a);
+    if(!a){a=q.a[id]={v,ok:r.ok,note:r.note,was:wrRec(q.n,id)};wrPut(q.n,id,r.ok?(q.h[id]?2:1):0)}
+    if(!a.ok)ldTry(a,x.fr,v,r);after(id,v,was)};
   R.oninput=e=>{const i=idOf(e.target);if(i)q.v[i]=e.target.value};
   R.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.matches('textarea')){e.preventDefault();go(idOf(e.target))}};
   R.onclick=e=>{const i=idOf(e.target);if(!i)return;if(e.target.closest('[data-wgo]'))go(i);
+    else if(e.target.closest('[data-ldx]')){const a=q.a[i];if(!ldDone(a)){a.end='shown';after(i,'',false)}}
     else if(e.target.closest('[data-wh]')){q.h[i]=1;re(i,true)}
     else if(e.target.closest('[data-wov]')){const a=q.a[i];a.ok=true;a.note='';wrPut(q.n,i,true,a.was);re(i)}};
 }
