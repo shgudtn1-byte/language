@@ -170,7 +170,7 @@ nav button{min-width:0}
 .gbox.ldx{font-size:14.5px;padding:10px 12px;margin-top:10px}.ldm{font-size:18px;font-weight:600;line-height:1.6;margin:6px 0;overflow-wrap:anywhere}.ldb{color:var(--accent);letter-spacing:.1em}.gbox.fqg{font-size:14.5px;padding:10px 12px;margin-top:8px}.fqr{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px}.fqr.ok{border-color:var(--good)}.fqr.no{border-color:var(--bad)}.fqq{display:flex;gap:8px;align-items:center;font-size:18px;margin-bottom:8px}.fqa{display:flex;gap:8px;align-items:stretch}.fqa textarea{flex:1;min-width:0;min-height:0;resize:none}.fqa .btn{white-space:nowrap}.fqfb{margin-top:10px}.shfr{font-size:18px;font-weight:600;margin:4px 0}.shacc{position:sticky;top:0;z-index:5;background:var(--card);padding:6px 0;margin-top:6px}.shacc .accents{margin:0;flex-wrap:nowrap;overflow-x:auto}.shacc .accents button{flex:0 0 auto}
 .gbox{font-size:13px;line-height:1.5;background:var(--soft);border-radius:10px;padding:7px 10px;margin-top:6px}.gex{display:flex;gap:6px;align-items:flex-start;margin-top:4px}.gex .fr{font-size:14.5px;font-weight:600}
 .tag.vg{color:#fff;font-weight:700}.tag.vg1{background:#2f6fd6}.tag.vg2{background:#1f8a55}.tag.vg3{background:#c2410c}
-.seg.wrs{flex-wrap:wrap}.seg.wrs button{flex:1 1 30%;font-size:15px;white-space:nowrap;padding:9px 4px}.wrq{display:flex;gap:6px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.wrq:first-of-type{border-top:0}.wrd{margin:0 0 10px}.wrd summary{cursor:pointer;color:var(--accent);font-size:14px;padding:4px 0 8px}.wrr{border-top:1px solid var(--line);padding:10px 4px;cursor:pointer}.wrr .fr{font-size:17px;font-weight:600;line-height:1.35}.wrr:not(.open) .wrg,.wrhide .wrr:not(.open) .wrf{display:none}.wrp{margin-top:14px;padding:5px 10px;border-radius:8px;background:var(--soft);font-size:14px}
+.oro{display:flex;gap:8px;align-items:flex-start;padding:10px 8px;margin-top:8px;border:1px solid var(--line);border-radius:12px}.oro.on{border-color:var(--good);box-shadow:0 0 0 1px var(--good)}.oro .fr{font-size:17px;font-weight:600;line-height:1.35}.orp{border:0;background:none;font-size:24px;line-height:1;color:var(--good);padding:2px 4px;cursor:pointer}.orq{font-size:14px;margin-bottom:3px}.oxf{text-align:center;padding:14px 0}.oxa{font-size:72px;line-height:120px;height:120px;width:120px;margin:0 auto 6px;border-radius:50%;background:var(--soft)}.oxa.talk{animation:oxp 1s ease-in-out infinite}.oxa.hear{box-shadow:0 0 0 4px var(--bad)}@keyframes oxp{50%{box-shadow:0 0 0 10px var(--soft)}}.seg.wrs{flex-wrap:wrap}.seg.wrs button{flex:1 1 30%;font-size:15px;white-space:nowrap;padding:9px 4px}.wrq{display:flex;gap:6px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line)}.wrq:first-of-type{border-top:0}.wrd{margin:0 0 10px}.wrd summary{cursor:pointer;color:var(--accent);font-size:14px;padding:4px 0 8px}.wrr{border-top:1px solid var(--line);padding:10px 4px;cursor:pointer}.wrr .fr{font-size:17px;font-weight:600;line-height:1.35}.wrr:not(.open) .wrg,.wrhide .wrr:not(.open) .wrf{display:none}.wrp{margin-top:14px;padding:5px 10px;border-radius:8px;background:var(--soft);font-size:14px}
 .note{font-size:12.5px;color:var(--muted);background:var(--soft);border-radius:8px;padding:4px 8px;margin-top:4px;line-height:1.45}
 .seg.wrap2{flex-wrap:wrap}.seg.wrap2 button{flex:1 1 45%;font-size:14px}
 .gram{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:14px;line-height:1.6}.gram summary{cursor:pointer;font-weight:700;color:var(--accent)}.gram ol{padding-left:18px;margin:8px 0}.gram li{margin-bottom:8px}
@@ -624,7 +624,7 @@ function go(t){
   if(tab==='verbs'&&t!=='verbs'){try{speechSynthesis.cancel()}catch(_){}ttsStop()}
   if(t!=='speak'&&typeof SP!=='undefined'&&SP)spEnd();
   if(tab==='listen'&&t!=='listen')lnStop();
-  sqStop();
+  sqStop();if(typeof OX!=='undefined'&&OX)oxClose();
   if(t!=='test'&&typeof L!=='undefined'&&L){L=null;ttsStop()}
   if(t!=='test'&&typeof DX!=='undefined'&&DX){DX=null;ttsStop()}
   if(t!=='test'&&typeof MX!=='undefined'&&MX){MX=null;ttsStop()}
@@ -1478,7 +1478,7 @@ function vTest(){
   const t=S.settings.mtypes||(S.settings.mtypes={say:true,dict:!ONLY_SAY});
   const days=savedDays(false);MT.days=MT.days.filter(d=>days.some(([x])=>x===d));
   const nT=S.items.filter(x=>x.added===today()).length;
-  $('#view').innerHTML=`${wordCard()}${ONLY_SAY?'':diaryTestCard()+'<div class="card"><h2>✍️ DELF 작문 외우기</h2><div class="muted">상황 10개의 모범 편지를 문장·문법·숙어·단어로 나눠 외우고, 내 편지도 써 봐요.</div><button class="btn pri big" data-dy="wr" style="margin-top:10px">DELF 작문 열기</button></div>'}
+  $('#view').innerHTML=`${wordCard()}${ONLY_SAY?'':diaryTestCard()+'<div class="card"><h2>✍️ DELF 작문 외우기</h2><div class="muted">상황 10개의 모범 편지를 문장·문법·숙어·단어로 나눠 외우고, 내 편지도 써 봐요.</div><button class="btn pri big" data-dy="wr" style="margin-top:10px">DELF 작문 열기</button></div><div class="card"><h2>🗣️ DELF 구술 연습</h2><div class="muted">시험관이 소리로 물으면 내 이야기로 대답해요. 질문마다 내 답이 2~3개 있어요.</div><button class="btn pri big" data-dy="oral" style="margin-top:10px">DELF 구술 열기</button></div>'}
   <div class="card" id="mtcard"><h2>${ONLY_SAY?'📝 내가 저장한 표현 시험':'🎧 내가 저장한 표현으로 듣기 평가 (A1~A2)'}</h2>
     <div class="muted">${ONLY_SAY?'기본은 <b>오늘 저장한 표현 전부</b>예요.':`내가 저장한 표현이 들어간 <b>A1~A2 수준 5~7줄 불어 대화</b>를 듣고, 쉬운 문제 2~3개를 풀어요. 남자는 남자 목소리, 여자는 여자 목소리로 나와요. 고르면 <b>바로 정답</b>이 나와요. 기본은 <b>지금까지 저장한 표현 전체</b>(${S.items.length}개)에서 골고루 나오고, 범위를 바꿔 오늘 것이나 고른 날짜만 들을 수도 있어요.`}</div>
     ${ONLY_SAY?`<div class="muted" style="margin-top:8px">🇰🇷→🗣️ ${esc(ME.n)}님 시험은 <b>한국어 보고 불어로 말하기</b>로만 나와요.</div>`:''}
@@ -1742,7 +1742,7 @@ async function sqStart(key,list,n,slow,gap){
   SV.done=()=>sqStop();lnAudio.src=LN_SILENT;lnAudio.play().catch(()=>{});sqPaint(true);
   const clips=new Array(list.length);let at=0;
   const work=async()=>{while(at<list.length&&SQ===q){const i=at++;
-    for(let t=0;t<2&&!clips[i];t++){try{const fs=[];for(const p of ttsParts(list[i].fr)){const u=await lnClip(p);fs.push(...sqFrames(new Uint8Array(await (await fetch(u)).arrayBuffer())))}clips[i]=fs}catch(_){}}
+    for(let t=0;t<2&&!clips[i];t++){try{const fs=[];for(const p of ttsParts(list[i].fr)){const u=await lnClip(p,list[i].w);fs.push(...sqFrames(new Uint8Array(await (await fetch(u)).arrayBuffer())))}clips[i]=fs}catch(_){}}
     if(SQ!==q)return;q.got++;sqPaint()}};
   await Promise.all([work(),work(),work(),work()]);
   if(SQ!==q)return;
@@ -1814,6 +1814,7 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{
   const b=e.target.closest('[data-sq]');if(!b)return;const key=b.dataset.sq;
   if(key==='day')return sqStart(key,sqPick().list.map(x=>({id:x.id,fr:x.fr,ko:x.ko})),SQO.n,false,.9);
+  if(key.startsWith('or')){const s=orSit(OR.n);return s&&sqStart(key,s.q.flatMap((q,j)=>{const i=orPick(s,j),a=orOpts(s,j)[i];return [{id:'q'+j,fr:q.v[0],ko:q.k,w:'f'},{id:'a'+j+'.'+i,fr:a.f,ko:a.k}]}),1,key==='orslow',.8)}
   if(key.startsWith('wr'))return sqStart(key,wrSents(wrSit(WR.n)).map((o,i)=>({id:'s'+i,fr:wrT(o),ko:o.k})),key==='wr5'?5:1,key==='wrslow',key==='wr5'?.9:.6);
   const fx=(S.diary[dDate||today()]||{}).fix;if(!fx)return;
   sqStart(key,fx.lines.map((l,i)=>({id:'y'+i,fr:String(l.corrected_text||(l.original||[]).map(x=>x.text).join('')).trim(),ko:l.meaning})).filter(x=>x.fr),1,key==='diaryslow',.6);
@@ -1823,6 +1824,7 @@ const DIARY_URL=TR_URL.replace(/\/translate$/,'/diary');
 let dDate=null,dBusy=false;
 function vDiary(){
   if(dySub==='wr'&&!ONLY_SAY)return vWrite();
+  if(dySub==='oral'&&!ONLY_SAY)return vOral();
   sqStop();
   const d=dDate||today(),di=S.diary[d]||{},fx=di.fix,stale=fx&&fx.src!==(di.fr||'');
   const past=Object.keys(S.diary).filter(k=>k!==d&&S.diary[k].fr).sort().reverse().slice(0,10);
@@ -1905,8 +1907,8 @@ async function diaryFix(d){
 var dySub='diary',WRD=null,WRS={load:false,err:''},WR={n:0,tab:'l',hide:false,open:new Set(),q:null,busy:false};
 const WR_K='frstudy.delfwr',WR_N=5;
 if(location.hash==='#write'&&!ONLY_SAY){dySub='wr';tab='diary'}
-const dySwitch=()=>ONLY_SAY?'':`<div class="seg" style="margin-bottom:12px"><button data-dy="diary" class="${dySub==='wr'?'':'on'}">📔 불어 일기</button><button data-dy="wr" class="${dySub==='wr'?'on':''}">✍️ DELF 작문</button></div>`;
-document.addEventListener('click',e=>{const b=e.target.closest('[data-dy]');if(!b)return;dySub=b.dataset.dy;WR.n=0;WR.q=null;sqStop();if(tab==='diary'){render();scrollTo(0,0)}else go('diary')});
+const dySwitch=()=>ONLY_SAY?'':`<div class="seg" style="margin-bottom:12px"><button data-dy="diary" class="${dySub==='diary'?'on':''}">📔 일기</button><button data-dy="wr" class="${dySub==='wr'?'on':''}">✍️ DELF 작문</button><button data-dy="oral" class="${dySub==='oral'?'on':''}">🗣️ DELF 구술</button></div>`;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-dy]');if(!b)return;dySub=b.dataset.dy;WR.n=0;WR.q=null;OR.n='';oxClose();sqStop();if(tab==='diary'){render();scrollTo(0,0)}else go('diary')});
 function wrData(){if(!WRD){try{WRD=JSON.parse(localStorage.getItem(WR_K))}catch(_){}}return WRD}
 async function wrLoad(){
   if(WRS.load||WRS.done||!syncOn())return;WRS.load=true;WRS.err='';
@@ -1919,12 +1921,13 @@ async function wrLoad(){
   }catch(e){WRS.err=syncMsg(e);if(!wrData()&&tab==='diary'&&dySub==='wr')softRender()}
   WRS.load=false;
 }
-const wrSit=n=>wrData().s.find(s=>s.n===n);
+const wrSit=n=>String(n)[0]==='o'?orSit(n):wrData().s.find(s=>s.n===n);
 // 남자가 쓸 때 모양이 다르면(venue → venu) 그 문장으로 외워요
 const wrT=o=>PROF==='baek'?o.f:(o.m||o.f);
 const wrSents=s=>s.ps.flatMap(h=>h.s);
 // 외울 목록: s 편지 문장 · x 응용 문장 · i 숙어 · w 단어
 function wrList(s,k){
+  if(k==='o')return orList(s);
   if(k==='s')return wrSents(s).map((o,i)=>({id:'s'+i,fr:wrT(o),ko:o.k,en:o.e,g:o.g,alt:[o.f,o.m,o.c].filter(Boolean),cn:o.cn}));
   if(k==='x')return s.g.flatMap(g=>g.x.map(x=>({fr:x[0],ko:x[1],en:x[2],g:g.p+' — '+g.t,alt:[x[0]]}))).map((x,i)=>({...x,id:'x'+i}));
   return s[k].map((x,i)=>({id:k+i,fr:x[0],ko:x[1],en:x[2],alt:[x[0]],word:true}));
@@ -1945,7 +1948,7 @@ function wrGrade(v,x){
   for(const a of x.alt){const r=gradeFr(wrN(v),wrN(a));if(r.ok||r.note)return norm(wrN(a))===norm(wrN(x.fr))?r:{ok:r.ok,note:r.note||'이렇게도 맞아요.'}}
   if(x.word&&!ARTRE.test(v)&&gradeFr(v,x.fr.replace(ARTRE,'')).ok)return {ok:true,note:'맞아요! 관사(le·la·l\')까지 같이 외우면 더 좋아요.'};
   // 한국어 뜻이 같은 다른 문장으로 써도 정답
-  const k=normKo(x.ko);for(const s of wrData().s)for(const [kk] of WR_KS)for(const y of wrList(s,kk))if(y.fr!==x.fr&&normKo(y.ko)===k&&gradeFr(wrN(v),wrN(y.fr)).ok)return {ok:true,note:'이렇게도 맞아요.'};
+  const k=normKo(x.ko);for(const s of (wrData()||{s:[]}).s)for(const [kk] of WR_KS)for(const y of wrList(s,kk))if(y.fr!==x.fr&&normKo(y.ko)===k&&gradeFr(wrN(v),wrN(y.fr)).ok)return {ok:true,note:'이렇게도 맞아요.'};
   return {ok:false};
 }
 // 첫 글자 힌트: Comment vas-tu ? → C______ v__-t_ ?
@@ -1958,6 +1961,7 @@ const wrDiff=(a,b)=>{const p=a.split(' ');return b.split(' ').map((w,i)=>w===p[i
 const wrMd=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/\*(.+?)\*/g,'<b>$1</b>');
 
 function vWrite(){
+  if(dySub==='oral')return vOral();
   S.wr=S.wr||{};wrLoad();const d=wrData();
   if(!d){$('#view').innerHTML=dySwitch()+`<div class="card"><h2>✍️ DELF 작문</h2><div class="muted">${!syncOn()?'이 자료는 비공개 저장소에 있어요. ⚙️ 설정에서 <b>☁️ 동기화</b>를 연결하면 나와요.':WRS.err?'자료를 불러오지 못했어요: '+esc(WRS.err):'자료를 불러오는 중…'}</div>${syncOn()&&WRS.err?'<button class="btn" id="wrre" style="margin-top:10px">다시 불러오기</button>':''}</div>`;
     const b=$('#wrre');if(b)b.onclick=()=>{WRS.err='';vWrite()};return}
@@ -1971,12 +1975,15 @@ function vWrite(){
   $('#view').querySelectorAll('[data-wn]').forEach(b=>b.onclick=()=>wrOpen(+b.dataset.wn,WR.tab));
   $('#view').querySelectorAll('[data-wt]').forEach(b=>b.onclick=()=>{sqStop();WR.tab=b.dataset.wt;vWrite()});
   $('#view').querySelectorAll('[data-wq]').forEach(b=>b.onclick=()=>wrStart(b.dataset.wq));
-  $('#view').querySelectorAll('[data-wst]').forEach(b=>b.onclick=()=>{
-    const f=b.dataset.wst;if(S.items.some(x=>norm(x.fr)===norm(f)))return;
-    S.items.push({id:uid(),fr:f,ko:b.dataset.wko,kind:kindOf(f),added:today(),right:0,wrong:0,en:{t:b.dataset.wen,of:enKey(f)}});save();renderNav();toast('내 표현에 저장했어요 ⭐');b.textContent='✓';b.disabled=true});
+  wrBindStar();
   const h=$('#wrh');if(h)h.onclick=()=>{WR.hide=!WR.hide;WR.open.clear();sqStop();vWrite()};
   $('#view').querySelectorAll('[data-wr]').forEach(r=>r.onclick=e=>{if(e.target.closest('button'))return;const k=r.dataset.wr;WR.open.has(k)?WR.open.delete(k):WR.open.add(k);r.classList.toggle('open')});
   if(WR.tab==='m')wrBindMine(s);
+}
+function wrBindStar(){
+  $('#view').querySelectorAll('[data-wst]').forEach(b=>b.onclick=()=>{
+    const f=b.dataset.wst;if(S.items.some(x=>norm(x.fr)===norm(f)))return;
+    S.items.push({id:uid(),fr:f,ko:b.dataset.wko,kind:kindOf(f),added:today(),right:0,wrong:0,en:{t:b.dataset.wen,of:enKey(f)}});save();renderNav();toast('내 표현에 저장했어요 ⭐');b.textContent='✓';b.disabled=true});
 }
 function wrOpen(n,t){sqStop();WR.n=n;WR.tab=t||'l';WR.open.clear();vWrite();scrollTo(0,0)}
 function wrHome(d){
@@ -2023,13 +2030,13 @@ function wrQTab(s){
 function wrStart(k,from){sqStop();const l=wrList(wrSit(WR.n),k),f=from<l.length?from:0;WR.q={n:WR.n,k,from:f,ids:l.slice(f,f+WR_N).map(x=>x.id),v:{},a:{},h:{}};vWrite();scrollTo(0,0)}
 function wrQuiz(){
   const q=WR.q,s=wrSit(q.n),M=new Map(wrList(s,q.k).map(x=>[x.id,x])),its=q.ids.map(i=>M.get(i)).filter(Boolean);
-  const row=(x,i)=>{const a=q.a[x.id],g=ldGood(a);return `<div class="fqr ${a?(g?'ok':'no'):''}" data-wi="${x.id}"><div class="fqq"><span class="shn">${q.from+i+1}</span><div style="flex:1"><b>${esc(x.ko)}</b>${wrEn(x.en)}</div>${a||q.h[x.id]?'':'<button class="btn sm" data-wh>💡 힌트</button>'}</div>
+  const row=(x,i)=>{const a=q.a[x.id],g=ldGood(a);return `<div class="fqr ${a?(g?'ok':'no'):''}" data-wi="${x.id}"><div class="fqq"><span class="shn">${q.from+i+1}</span><div style="flex:1">${x.q?`<div class="orq">👩‍💼 ${esc(x.q)} <span class="muted">${esc(x.qk)}</span></div>`:''}<b>${esc(x.ko)}</b>${x.en?wrEn(x.en):''}</div>${a||q.h[x.id]?'':'<button class="btn sm" data-wh>💡 힌트</button>'}</div>
     ${q.h[x.id]&&!a?`<div class="gbox" style="margin:0 0 8px;font-size:15px;letter-spacing:.04em">💡 ${esc(wrHint(x.fr))}</div>`:''}
     <div class="fqa"><textarea data-fr rows="${x.fr.length>60?3:x.fr.length>30?2:1}" placeholder="${a&&a.end?LD_PH:'불어로'}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${g?'disabled':''}>${esc(g?a.v:q.v[x.id]||'')}</textarea>${g?'':'<button class="btn pri" data-wgo>확인</button>'}</div>
     ${a&&!ldDone(a)?ldHtml(x.fr,a):a?`<div class="fqfb"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b style="color:var(--${g?'good':'bad'})">${a.ok?(q.h[x.id]?'✓ 정답 (힌트 봄)':'✓ 정답'):g?'✓ 다시 써서 맞혔어요':'✗ 정답은'}</b>${g?'':'<button class="btn sm" data-wov>사실 맞았어요</button>'}</div>
       <div class="shfr">${g||!a.v.trim()?esc(x.fr):diffHtml(a.v,x.fr)} ${wrBtns(x.fr)}</div>${a.note?`<div class="muted">💡 ${esc(a.note)}</div>`:''}</div>${x.g?`<div class="gbox fqg">📘 ${esc(x.g)}${x.cn?`<div style="margin-top:4px">✏️ ${esc(x.cn)}</div>`:''}</div>`:''}`:''}</div>`};
   const done=its.every(x=>ldDone(q.a[x.id])),fxn=its.filter(x=>q.a[x.id]&&!q.a[x.id].ok&&q.a[x.id].end==='fixed').length;const [c,t]=wrCount(s,q.k);
-  $('#view').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px;flex-wrap:nowrap"><b>${s.e} ${s.n}. ${WR_KS.find(x=>x[0]===q.k)[1]} <span class="muted" style="font-weight:400">${q.from+1}~${q.from+its.length} / ${t}</span></b><button class="btn sm" id="wqx">닫기</button></div>
+  $('#view').innerHTML=`<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:6px;flex-wrap:nowrap"><b>${s.e} ${q.k==='o'?esc(s.t)+' 외우기':s.n+'. '+WR_KS.find(x=>x[0]===q.k)[1]} <span class="muted" style="font-weight:400">${q.from+1}~${q.from+its.length} / ${t}</span></b><button class="btn sm" id="wqx">닫기</button></div>
     ${its.every(x=>ldGood(q.a[x.id]))?'':`<div class="shacc">${accBar()}</div>`}<div id="wqr">${its.map(row).join('')}</div>
     ${done?`<div style="text-align:center;margin-top:14px"><b style="font-size:24px">${its.filter(x=>q.a[x.id].ok).length} / ${its.length}</b>${fxn?`<div style="margin-top:2px">✏️ 다시 써서 맞힌 것 ${fxn}개</div>`:''}<div class="muted" style="margin:4px 0 8px">${c===t?'🎉 모두 외웠어요!':`외운 것 ${c} / ${t}`}</div></div>${q.from+its.length<t?`<button class="btn pri big" id="wqn">다음 ${Math.min(WR_N,t-q.from-its.length)}개 →</button><button class="btn big" id="wq0" style="margin-top:8px">🔄 처음 문장부터 다시</button>`:'<button class="btn pri big" id="wq0">🔄 처음 문장부터 다시</button>'}`:''}</div>`;
   $('#wqx').onclick=()=>{ttsStop();WR.q=null;WR.tab='q';vWrite();scrollTo(0,0)};
@@ -2086,6 +2093,199 @@ async function wrFix(n){
   const best=out.find(o=>o.lines.some(l=>l.kind==='fr_fix'||(l.kind!=='fr_ok'&&l.kind!=='ko')))||out[0];
   const o=S.wr[n]||(S.wr[n]={});o.my={...(o.my||{}),fix:{lines:out.flatMap(x=>x.lines),remember:best.remember,expression:best.expression,src,at:new Date().toISOString()}};save();
   toast('첨삭이 끝났어요 ✓');if(here){vWrite();$('#wrout')?.scrollIntoView({behavior:'smooth',block:'start'})}
+}
+
+
+// ---------- 🗣️ DELF 구술 1번 (Entretien dirigé): 질문마다 내 답 2~3개 · 외우기 · 시험관 모의 면접 ----------
+// 내 이야기가 들어 있어서 비공개 기록 저장소의 delf-oral.json에서 불러와요.
+// S.wr['o주제']={r:외우기 진도, p:{질문:고른 답 번호}, c:{질문:{f,k}} 내가 고친 답, s:{질문:[말해 본 횟수, 날짜]}} → ☁️ 동기화
+var ORD=null,ORS={load:false,err:''},OR={n:'',cnt:6,txt:false,all:false,ed:''},OX=null;
+const OR_K='frstudy.delfor';
+if(location.hash==='#oral'&&!ONLY_SAY){dySub='oral';tab='diary'}
+function orData(){if(!ORD){try{ORD=JSON.parse(localStorage.getItem(OR_K))}catch(_){}}return ORD}
+async function orLoad(){
+  if(ORS.load||ORS.done||!syncOn())return;ORS.load=true;ORS.err='';
+  const here=()=>tab==='diary'&&dySub==='oral'&&!OX;
+  try{
+    const r=await fetch(`https://api.github.com/repos/${SYNC.repo}/contents/delf-oral.json`,{cache:'no-store',headers:{Authorization:'Bearer '+SYNC.token,Accept:'application/vnd.github.raw+json','X-GitHub-Api-Version':'2022-11-28'}});
+    if(!r.ok)throw new Error(String(r.status));
+    const t=await r.text(),d=JSON.parse(t);if(!Array.isArray(d.s))throw new Error('형식');
+    const had=JSON.stringify(orData());ORD=d;ORS.done=true;try{localStorage.setItem(OR_K,t)}catch(_){}
+    if(had!==JSON.stringify(d)&&here())softRender();
+  }catch(e){ORS.err=syncMsg(e);if(!orData()&&here())softRender()}
+  ORS.load=false;
+}
+const orSit=n=>(orData()||{s:[]}).s.find(s=>s.n===n);
+const orRec=n=>S.wr[n]||(S.wr[n]={});
+// 답 목록: 준비한 답 2~3개 + 내가 직접 쓴 답
+const orOpts=(s,j)=>{const c=((S.wr[s.n]||{}).c||{})[j];return s.q[j].a.concat(c?[{f:c.f,k:c.k,e:'',g:'내가 직접 쓴 답',my:true}]:[])};
+const orPick=(s,j)=>{const p=((S.wr[s.n]||{}).p||{})[j]||0;return p<orOpts(s,j).length?p:0};
+const orAlt=f=>(orData().alt||[]).reduce((l,[a,b])=>l.concat(l.filter(t=>t.includes(a)).map(t=>t.replace(a,b))),[f]);
+function orList(s){
+  return s.q.flatMap((q,j)=>{const o=orOpts(s,j),p=orPick(s,j);return o.map((a,i)=>({id:j+(a.my?'.m':'.'+i),fr:a.f,ko:a.k,en:a.e,g:a.g,alt:orAlt(a.f),q:q.v[0],qk:q.k,i})).filter(x=>OR.all||x.i===p)});
+}
+// 시험관(여자 목소리)이 말해요
+function exSay(t,slow,done){
+  const dev=()=>{if(hasTTS)ttsPlay(t,devRate(slow),true,done);else{toast('소리를 불러오지 못했어요. 인터넷을 확인해 주세요',3000);done&&done()}};
+  if(syncOn())svPlay(t,svRate(slow),'f',done,dev);else dev();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ex]');if(b)exSay(b.dataset.ex,b.dataset.slow==='1')});
+const exBtns=t=>`<button class="ib" data-ex="${esc(t)}" title="시험관 목소리로 듣기">🔊</button><button class="ib" data-ex="${esc(t)}" data-slow="1" title="천천히">🐢</button>`;
+
+function vOral(){
+  S.wr=S.wr||{};orLoad();const d=orData();
+  if(!d){$('#view').innerHTML=dySwitch()+`<div class="card"><h2>🗣️ DELF 구술</h2><div class="muted">${!syncOn()?'이 자료는 비공개 저장소에 있어요. ⚙️ 설정에서 <b>☁️ 동기화</b>를 연결하면 나와요.':ORS.err?'자료를 불러오지 못했어요: '+esc(ORS.err):'자료를 불러오는 중…'}</div>${syncOn()&&ORS.err?'<button class="btn" id="orre" style="margin-top:10px">다시 불러오기</button>':''}</div>`;
+    const b=$('#orre');if(b)b.onclick=()=>{ORS.err='';vOral()};return}
+  if(OX)return oxDraw();
+  if(WR.q)return wrQuiz();
+  const s=OR.n&&orSit(OR.n);s?orTopic(d,s):orHome(d);
+}
+function orOpen(n){sqStop();ttsStop();OR.n=n;OR.ed='';WR.n=n;vOral();scrollTo(0,0)}
+function orHome(d){
+  const tq=d.s.reduce((a,s)=>a+s.q.length,0);let said=0;
+  const rows=d.s.map((s,i)=>{const [x,y]=wrCount(s,'o'),t=Object.keys((S.wr[s.n]||{}).s||{}).length;said+=t;return `<div class="item" data-oo="${s.n}" style="cursor:pointer"><span style="font-size:28px">${s.e}</span><div class="t"><b>${i+1}. ${esc(s.t)}</b> <span class="en" style="display:inline">${esc(s.en)}</span><div class="muted" style="font-size:13px">질문 ${s.q.length}개 · 외운 답 ${x} / ${y} · 말해 본 질문 ${t}</div><div class="bar" style="margin:6px 0 0"><i style="width:${y?x/y*100:0}%;background:var(--good)"></i></div></div><span class="muted">›</span></div>`}).join('');
+  $('#view').innerHTML=dySwitch()+`<div class="card"><h2>🎤 시험관과 모의 면접</h2>
+    <div class="muted">시험관이 불어로 물으면, 소리만 듣고 바로 대답해요. 대답은 녹음돼서 끝나고 들어 볼 수 있어요. 첫 질문은 언제나 이름이에요.</div>
+    <div class="seg" style="margin-top:10px">${[[6,'6문제'],[10,'10문제'],[0,`전체 ${tq}`]].map(([v,l])=>`<button data-oc="${v}" class="${OR.cnt===v?'on':''}">${l}</button>`).join('')}</div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="ortx" ${OR.txt?'checked':''} style="width:20px;height:20px"> 질문을 글자로도 보기 (처음 연습할 때)</label>
+    <button class="btn pri big" id="orx" style="margin-top:10px">🎤 면접 시작</button></div>
+  <div class="card"><h2>🗣️ 구술 1번 · 주제 ${d.s.length}개</h2><div class="muted" style="margin-bottom:6px">주제를 눌러 질문과 내 답을 보고 외워요. 말해 본 질문 <b>${said} / ${tq}</b></div>${rows}</div>`;
+  $('#view').querySelectorAll('[data-oo]').forEach(r=>r.onclick=()=>orOpen(r.dataset.oo));
+  $('#view').querySelectorAll('[data-oc]').forEach(r=>r.onclick=()=>{OR.cnt=+r.dataset.oc;const y=scrollY;vOral();scrollTo(0,y)});
+  $('#ortx').onchange=e=>{OR.txt=e.target.checked};
+  $('#orx').onclick=()=>oxStart(oxSet(d,OR.cnt),'exam');
+}
+function orTopic(d,s){
+  const ix=d.s.indexOf(s),[x,y]=wrCount(s,'o');
+  const opt=(j,a,i)=>{const p=orPick(s,j)===i;return `<div class="oro ${p?'on':''}" data-yl="a${j}.${i}"><button class="orp" data-op="${j}.${i}" aria-label="이 답으로 고르기">${p?'●':'○'}</button><div style="flex:1;min-width:0"><div class="fr">${esc(a.f)}</div><div>${esc(a.k)}</div>${a.e?wrEn(a.e):''}<div class="muted" style="font-size:13px">📘 ${esc(a.g)}</div>${a.c?`<div style="font-size:13px;color:var(--bad)">⚠️ ${esc(a.c)}: 사실과 다르면 ✏️로 바꾸세요</div>`:''}</div><div style="flex:none">${wrBtns(a.f)}${a.my?'':wrStar(a.f,a.k,a.e)}</div></div>`};
+  $('#view').innerHTML=dySwitch()+`<div class="card"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><button class="btn sm" id="orb">← 목록</button><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn sm" data-on="${ix-1}" ${ix?'':'disabled'}>◀</button><b>${ix+1} / ${d.s.length}</b><button class="btn sm" data-on="${ix+1}" ${ix<d.s.length-1?'':'disabled'}>▶</button></div></div>
+    <h2 style="margin:12px 0 2px">${s.e} ${esc(s.t)}</h2><div class="muted" style="font-size:14px">답마다 2~3가지가 있어요. 내 답으로 쓸 것을 ○ 눌러 고르세요. 외운 답 ${x} / ${y}</div>
+    <div class="sqbar" style="position:static">${sqBtn('orall','▶ 질문과 내 답 이어 듣기')}${sqBtn('orslow','🐢 천천히')}</div>
+    <button class="btn pri big" id="orw">✍️ 외우기 (한국말 → 불어 쓰기)</button><button class="btn big" id="ord" style="margin-top:8px">🎤 시험관 질문에 대답하기</button>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input type="checkbox" id="ora" ${OR.all?'checked':''} style="width:20px;height:20px"> 외우기에서 고른 답 말고 모든 답 외우기</label></div>
+  ${s.q.map((q,j)=>{const c=((S.wr[s.n]||{}).c||{})[j]||{};return `<div class="card"><div data-yl="q${j}" class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:6px"><span class="shn">${j+1}</span><div style="flex:1;min-width:0"><div class="fr" style="font-size:19px;font-weight:700">${esc(q.v[0])}</div><div>${esc(q.k)}</div>${wrEn(q.e)}</div><div style="flex:none">${exBtns(q.v[0])}</div></div>
+    ${q.v.length>1?`<div class="gbox"><b>이렇게도 물어요</b>${q.v.slice(1).map(v=>`<div class="row" style="flex-wrap:nowrap;gap:4px"><span class="fr" style="flex:1;font-size:15px">${esc(v)}</span>${exBtns(v)}</div>`).join('')}</div>`:''}
+    ${orOpts(s,j).map((a,i)=>opt(j,a,i)).join('')}
+    ${OR.ed===String(j)?`<div class="gbox" style="margin-top:10px"><b>✏️ 내 말로 쓰기</b><textarea id="oef" data-fr rows="2" placeholder="불어 답" autocapitalize="off" autocorrect="off" spellcheck="false" style="margin-top:6px">${esc(c.f||q.a[orPick(s,j)]?.f||'')}</textarea><input type="text" id="oek" placeholder="한국어 뜻" value="${esc(c.k||'')}" style="margin-top:6px">${accBar()}<div class="row" style="margin-top:8px"><button class="btn sm pri" data-os="${j}">저장</button><button class="btn sm" data-oe="">닫기</button>${c.f?`<button class="btn sm" data-od="${j}">지우기</button>`:''}</div></div>`:`<button class="btn sm" data-oe="${j}" style="margin-top:10px">✏️ ${c.f?'내가 쓴 답 고치기':'내 말로 바꿔 쓰기'}</button>`}</div>`}).join('')}
+  <div class="card"><h2>🔤 꼭 알 단어</h2>${s.w.map(x=>`<div class="item"><div class="t"><div class="fr">${frG(x[0])}</div><div>${esc(x[1])}</div>${wrEn(x[2])}</div>${wrBtns(x[0])}${wrStar(x[0],x[1],x[2])}</div>`).join('')}</div>
+  ${ix<d.s.length-1?`<button class="btn pri big" data-on="${ix+1}">다음 주제: ${d.s[ix+1].e} ${esc(d.s[ix+1].t)} →</button>`:''}`;
+  const V=$('#view'),re=()=>{const y=scrollY;vOral();scrollTo(0,y)},on=(q,f)=>V.querySelectorAll(q).forEach(b=>b.onclick=()=>f(b));
+  $('#orb').onclick=()=>orOpen('');
+  on('[data-on]',b=>orOpen(d.s[+b.dataset.on].n));
+  on('[data-op]',b=>{const [j,i]=b.dataset.op.split('.').map(Number),o=orRec(s.n);sqStop();(o.p||(o.p={}))[j]=i;save();re()});
+  on('[data-oe]',b=>{OR.ed=b.dataset.oe;re()});
+  on('[data-os]',b=>{const j=b.dataset.os,f=$('#oef').value.trim(),k=$('#oek').value.trim();if(!f||!k){toast('불어 답과 한국어 뜻을 모두 써 주세요');return}
+    const o=orRec(s.n);(o.c||(o.c={}))[j]={f,k};(o.p||(o.p={}))[j]=s.q[j].a.length;if(o.r)delete o.r[j+'.m'];save();OR.ed='';re();toast('내 답으로 저장했어요')});
+  on('[data-od]',b=>{const j=b.dataset.od,o=orRec(s.n);if(o.c)delete o.c[j];if(o.p)delete o.p[j];if(o.r)delete o.r[j+'.m'];save();OR.ed='';re()});
+  $('#ora').onchange=e=>{OR.all=e.target.checked;re()};
+  $('#orw').onclick=()=>{WR.n=s.n;wrStart('o')};
+  $('#ord').onclick=()=>oxStart(s.q.map((q,j)=>oxQ(s,j)),'drill');
+  wrBindStar();
+}
+
+// 🎤 모의 면접. exam: 끝까지 이어서 묻고 마지막에 결과 · drill: 한 질문마다 바로 확인
+const oxQ=(s,j)=>{const v=s.q[j].v;return {n:s.n,j,t:v[Math.floor(Math.random()*v.length)]}};
+function oxSet(d,c){
+  if(!c)return d.s.flatMap(s=>s.q.map((q,j)=>oxQ(s,j)));
+  let r=d.s.slice(1);while(r.length>c-1)r.splice(Math.floor(Math.random()*r.length),1);
+  return [oxQ(d.s[0],0)].concat(r.map(s=>oxQ(s,Math.floor(Math.random()*s.q.length))));
+}
+const oxPh=()=>isIOSDev||/Android/i.test(navigator.userAgent);
+async function oxStart(list,mode){
+  sqStop();ttsStop();const d=orData(),x=OX={list,mode,i:0,st:'intro',run:0,res:list.map(()=>null),show:OR.txt,mic:true,m:null};
+  // 아이폰은 누른 순간에 소리를 열어 둬야 다음 질문들이 저절로 나와요
+  lnAudio.src=LN_SILENT;lnAudio.play().catch(()=>{});
+  oxDraw();scrollTo(0,0);sqAwakeX(true);
+  if(!window.MediaRecorder||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)x.mic=false;
+  else try{(await oxStream()).getTracks().forEach(t=>t.stop())}catch(_){x.mic=false}
+  if(OX!==x)return;
+  if(!x.mic){toast('마이크를 쓸 수 없어서 녹음 없이 진행해요. 소리 내어 대답해 보세요',3500);oxDraw()}
+  if(syncOn())list.slice(0,2).forEach((q,i)=>lnClip(oxLine(i),'f').catch(()=>{}));
+  if(x.st!=='intro')return;
+  if(mode==='exam'){for(const t of d.intro){await oxSay(x,t);if(OX!==x||x.st!=='intro')return}}
+  oxAsk();
+}
+var oxWake=null;
+async function sqAwakeX(on){try{if(on){oxWake=await navigator.wakeLock?.request('screen');if(!OX)sqAwakeX(false)}else{const w=oxWake;oxWake=null;w&&w.release()}}catch(_){}}
+async function oxStream(){const tr=await micTrack(true);return tr?new MediaStream([tr]):navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}})}
+const oxSay=(x,t,slow)=>new Promise(r=>{const k=++x.run;exSay(t,slow,()=>{if(OX===x&&k===x.run)r()})});
+// 진짜 시험관처럼 앞말을 붙여서 물어요
+const oxLine=i=>{const x=OX,re=orData().re;return i?re[i%re.length]+' '+x.list[i].t:x.list[i].t};
+async function oxAsk(slow,only){
+  const x=OX;if(!x)return;oxCut(x);x.st='ask';oxDraw();
+  if(syncOn()&&x.list[x.i+1])lnClip(oxLine(x.i+1),'f').catch(()=>{});
+  const i=x.i;await oxSay(x,only?x.list[i].t:oxLine(i),slow);
+  if(OX===x&&x.st==='ask'&&x.i===i)oxRec();
+}
+// 지금 하던 녹음을 버려요
+function oxCut(x){const m=x.m;x.m=null;if(!m)return;m.dead=true;clearInterval(m.tm);try{m.sr&&m.sr.abort()}catch(_){}try{m.mr&&m.mr.state!=='inactive'&&m.mr.stop()}catch(_){}try{m.st&&m.st.getTracks().forEach(t=>t.stop())}catch(_){}}
+async function oxRec(){
+  const x=OX;if(!x)return;const m=x.m={t0:Date.now(),heard:'',head:'',ch:[]};x.st='rec';oxDraw();
+  m.tm=setInterval(()=>{const s=Math.floor((Date.now()-m.t0)/1000),e=$('#oxs');if(e)e.textContent=s+'초';if(s>=60)oxStop()},500);
+  if(!x.mic)return;
+  try{
+    const st=await oxStream();if(m.dead||m.end||x.m!==m){st.getTracks().forEach(t=>t.stop());return}
+    m.st=st;const type=['audio/mp4;codecs=mp4a.40.2','audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
+    m.mr=new MediaRecorder(st,type?{mimeType:type}:undefined);m.mr.ondataavailable=e=>{if(e.data&&e.data.size)m.ch.push(e.data)};m.mr.start();m.t0=Date.now();
+  }catch(_){if(!m.dead)toast('녹음을 시작하지 못했어요. 그래도 소리 내어 대답해 보세요',2600)}
+  // 컴퓨터에서는 말한 것을 글자로도 받아 적어요 (휴대폰은 녹음과 같이 못 써요)
+  if(SR&&!oxPh()&&!m.dead){let n=0;const go=()=>{if(m.dead||m.end)return;const r=m.sr=new SR();r.lang='fr-FR';r.interimResults=true;r.continuous=true;let cur='';
+    r.onresult=e=>{cur=Array.from(e.results).map(z=>z[0].transcript).join(' ');m.heard=(m.head+' '+cur).trim();const h=$('#oxh');if(h&&x.mode==='drill')h.textContent='들린 말: '+m.heard};
+    r.onerror=e=>{if(['not-allowed','service-not-allowed','network'].includes(e.error))n=9};
+    r.onend=()=>{m.head=m.heard;if(m.fin)m.fin();else if(++n<8)setTimeout(go,150)};
+    try{srStart(r,()=>m.dead||m.end).catch(()=>{})}catch(_){}};go()}
+}
+async function oxStop(){
+  const x=OX,m=x&&x.m;if(!x||x.st!=='rec'||!m||m.end)return;m.end=true;clearInterval(m.tm);x.st='wait';oxDraw();
+  const sec=(Date.now()-m.t0)/1000;
+  if(m.sr)await new Promise(r=>{m.fin=r;setTimeout(r,900);try{m.sr.stop()}catch(_){r()}});
+  let blob=null;
+  if(m.mr&&m.mr.state!=='inactive')await new Promise(r=>{m.mr.onstop=r;setTimeout(r,1500);m.mr.stop()});
+  if(m.ch.length&&sec>.6)blob=new Blob(m.ch,{type:m.mr.mimeType||'audio/webm'});
+  try{m.st&&m.st.getTracks().forEach(t=>t.stop())}catch(_){}
+  if(OX!==x||m.dead)return;x.m=null;
+  const q=x.list[x.i],s=orSit(q.n),old=x.res[x.i];if(old&&old.url)URL.revokeObjectURL(old.url);
+  let best=0,bi=-1;if(m.heard)orOpts(s,q.j).forEach((a,i)=>{const v=similarity(m.heard,a.f);if(v>best){best=v;bi=i}});
+  x.res[x.i]={sec,url:blob?URL.createObjectURL(blob):'',heard:m.heard,best,bi};
+  const o=orRec(q.n),c=(o.s||(o.s={}))[q.j]||[0,''];o.s[q.j]=[c[0]+1,today()];save();
+  if(x.mode==='drill'){x.st='fb';oxDraw();return}
+  oxNext();
+}
+async function oxNext(){
+  const x=OX;if(!x)return;oxCut(x);
+  if(x.i+1<x.list.length){x.i++;x.show=OR.txt;return oxAsk()}
+  x.st='done';oxDraw();scrollTo(0,0);sqAwakeX(false);if(x.mode==='exam')oxSay(x,orData().end[0]);
+}
+function oxClose(){const x=OX;if(!x)return;OX=null;x.run++;oxCut(x);x.res.forEach(r=>r&&r.url&&URL.revokeObjectURL(r.url));try{myAudio.pause()}catch(_){}ttsStop();sqAwakeX(false)}
+const oxAns=(x,i)=>{
+  const q=x.list[i],s=orSit(q.n),r=x.res[i],p=orPick(s,q.j);
+  return `${r&&r.url?`<button class="btn" data-ome="${i}" style="margin-top:8px">▶️ 내 대답 듣기 (${Math.round(r.sec)}초)</button>`:''}
+    ${r&&r.heard?`<div class="fqfb" style="margin-top:8px"><div>🎤 들린 말: <b>${esc(r.heard)}</b></div><div style="color:var(--${r.best>=.7?'good':'accent'})">${r.best>=.7?'✓ 준비한 답과 잘 맞아요':r.best>=.4?'거의 비슷해요. 아래 답과 비교해 보세요':'준비한 답과 달라요. 다른 말로 맞게 대답했을 수도 있어요'}</div></div>`:!r?'<div class="muted" style="margin-top:6px">대답하지 않고 넘어갔어요</div>':''}
+    ${orOpts(s,q.j).map((a,k)=>`<div class="oro ${r&&r.heard&&r.best>=.4?(r.bi===k?'on':''):(p===k?'on':'')}"><div style="flex:1;min-width:0"><div class="fr">${esc(a.f)}</div><div>${esc(a.k)}</div>${a.e?wrEn(a.e):''}</div><div style="flex:none">${wrBtns(a.f)}</div></div>`).join('')}`};
+function oxDraw(){
+  const x=OX,q=x.list[x.i],s=orSit(q.n),Q=s.q[q.j];
+  const qh=(t,k,e)=>`<div class="fr" style="font-size:20px;font-weight:700">${esc(t)}</div><div>${esc(k)}</div>${wrEn(e)}`;
+  const top=`<div class="row" style="justify-content:space-between;flex-wrap:nowrap"><b>${x.mode==='exam'?'🎤 모의 면접':s.e+' '+esc(s.t)} ${x.st==='done'?'결과':`<span class="muted" style="font-weight:400">${x.i+1} / ${x.list.length}</span>`}</b><button class="btn sm" id="oxx">닫기</button></div>`;
+  let h;
+  if(x.st==='done'){
+    const n=x.res.filter(Boolean).length,t=x.res.reduce((a,r)=>a+(r?r.sec:0),0);
+    h=`<div class="card">${top}<div style="text-align:center;margin:10px 0"><b style="font-size:26px">${n} / ${x.list.length} 대답</b><div class="muted">말한 시간 ${Math.floor(t/60)?Math.floor(t/60)+'분 ':''}${Math.round(t%60)}초</div></div><button class="btn pri big" id="oxr">🔄 다시 하기</button></div>
+    ${x.list.map((q,i)=>{const s=orSit(q.n),Q=s.q[q.j];return `<div class="card"><div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:6px"><span class="shn">${i+1}</span><div style="flex:1;min-width:0">${qh(q.t,Q.k,Q.e)}</div><div style="flex:none">${exBtns(q.t)}</div></div>${oxAns(x,i)}</div>`}).join('')}`;
+  }else{
+    const st={intro:'시험관이 인사해요…',ask:'시험관이 묻고 있어요… 잘 들어 보세요',rec:x.mic?'지금 대답하세요':'지금 소리 내어 대답하세요',wait:'잠깐만요…',fb:'내 대답과 비교해 보세요'}[x.st];
+    h=`<div class="card">${top}<div class="oxf"><div class="oxa ${x.st==='ask'||x.st==='intro'?'talk':x.st==='rec'?'hear':''}">👩‍💼</div><b style="font-size:18px">${st}</b>${x.st==='rec'?`<div style="color:var(--bad);font-weight:700">${x.mic?'🔴 녹음 중 ':''}<span id="oxs">0초</span></div>`:''}<div class="muted" id="oxh" style="min-height:1.4em"></div></div>
+      ${x.st==='intro'?'<button class="btn big" id="oxsk">인사 건너뛰기 →</button>':x.show||x.st==='fb'?`<div class="gbox" style="font-size:15px;padding:10px 12px">${qh(q.t,Q.k,Q.e)}</div>`:'<button class="btn sm" id="oxt">👀 질문을 글자로 보기</button>'}
+      ${x.st==='rec'?`<button class="btn pri big" id="oxe" style="margin-top:12px">✓ 대답 끝</button>`:''}
+      ${x.st==='rec'||x.st==='ask'?`<div class="row" style="margin-top:8px;gap:8px"><button class="btn" id="oxa" style="flex:1">🔁 다시</button><button class="btn" id="oxb" style="flex:1">🐢 천천히</button><button class="btn" id="oxn" style="flex:1">건너뛰기</button></div><div class="muted" style="font-size:13px;margin-top:10px">💡 시험에서 못 들었으면 이렇게 말해도 돼요: <b>Pardon, vous pouvez répéter, s'il vous plaît ?</b></div>`:''}
+      ${x.st==='fb'?oxAns(x,x.i)+`<div class="row" style="margin-top:12px;gap:8px"><button class="btn" id="oxa" style="flex:1">🔁 다시 대답</button><button class="btn pri" id="oxn" style="flex:2">${x.i+1<x.list.length?'다음 질문 →':'결과 보기'}</button></div>`:''}</div>`;
+  }
+  $('#view').innerHTML=h;const on=(id,f)=>{const b=$(id);if(b)b.onclick=f};
+  on('#oxx',()=>{oxClose();vOral();scrollTo(0,0)});
+  on('#oxsk',()=>{x.run++;x.st='ask';oxAsk()});
+  on('#oxt',()=>{x.show=true;const e=$('#oxt');e.outerHTML=`<div class="gbox" style="font-size:15px;padding:10px 12px">${qh(q.t,Q.k,Q.e)}</div>`});
+  on('#oxe',()=>oxStop());on('#oxa',()=>oxAsk(false,true));on('#oxb',()=>oxAsk(true,true));on('#oxn',()=>{ttsStop();oxNext()});
+  on('#oxr',()=>{const l=x.list,m=x.mode;oxClose();oxStart(m==='exam'?oxSet(orData(),OR.cnt):l,m)});
+  $('#view').querySelectorAll('[data-ome]').forEach(b=>b.onclick=()=>{ttsStop();myAudio.onended=null;myAudio.src=x.res[+b.dataset.ome].url;myAudio.play().catch(()=>toast('녹음을 틀지 못했어요'))});
 }
 
 // ---------- 오답노트 ----------
