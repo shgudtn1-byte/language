@@ -4675,6 +4675,20 @@ function vVerbs(){
   $('#vbf').srcdoc=VB_PAGES[vbSub]||VB_PAGES.conj;
   $('#view').querySelectorAll('[data-vb]').forEach(b=>b.onclick=()=>{try{speechSynthesis.cancel()}catch(_){}vbSub=b.dataset.vb;try{localStorage.setItem('frstudy.vbSub',vbSub)}catch(_){}vVerbs()});
 }
+
+// ---------- 🆕 새 버전 알리기: 켜 둔 앱은 예전 화면을 그대로 들고 있어서, 다시 볼 때마다 사이트에 새 것이 있는지 확인해요 ----------
+const UP={t:0,mine:Date.parse(document.lastModified)||0};
+async function upCheck(){
+  if(!/^http/.test(location.protocol)||!UP.mine||Date.now()-UP.t<60000||$('#upbar'))return;UP.t=Date.now();
+  try{const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'}),n=Date.parse(r.headers.get('last-modified')||'');
+    if(!r.ok||!n||n-UP.mine<2000||$('#upbar'))return;
+    const b=document.createElement('button');b.id='upbar';b.className='btn pri';b.textContent='🆕 새 기능이 있어요. 눌러서 열기';
+    b.style.cssText='position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:9999;padding:14px;font-size:17px;box-shadow:0 4px 18px rgba(0,0,0,.4)';
+    b.onclick=async()=>{b.textContent='여는 중…';try{await fetch(location.pathname,{cache:'reload'})}catch(_){}location.reload()};document.body.append(b);
+  }catch(_){}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')upCheck()});
+addEventListener('pageshow',upCheck);setInterval(()=>{if(document.visibilityState==='visible')upCheck()},300000);
 </script>
 </body>
 </html>
