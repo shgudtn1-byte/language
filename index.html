@@ -2694,9 +2694,10 @@ function vListenOld(){
 // ---------- 🗣️ 듣고 말하기: 듣기 → 따라 말하기를 버튼 없이 5번씩, 한 문장 100번이 목표 ----------
 const RP_GOAL=100,RP_REPS=5;
 var RP=null,RPV={old:false,more:40},rpTick=null;
-const rpSet=()=>S.settings.rp||(S.settings.rp={src:'saved',span:0,day:'',word:false,dd:'',wr:'',or:'',sens:'mid'});
-// 발음을 얼마나 꼼꼼히 볼지: g 초록 기준, y 노랑 기준, yw 노랑 단어를 몇 점으로, pass 이만큼 맞아야 1번
-const RP_SENS={easy:['편하게',{g:.75,y:.5,yw:1,pass:.6}],mid:['민감하게',{g:.99,gl:.85,y:.6,yw:.5,pass:.75}],high:['아주 민감하게',{g:.99,y:.75,yw:0,pass:.95,strict:true}]};
+const rpSet=()=>S.settings.rp||(S.settings.rp={src:'saved',span:0,day:'',word:false,dd:'',wr:'',or:'',mode:'go'});
+// go: 확인 없이 바로 다음(색은 말을 따라가기만 해요) · mid: 발음을 보고 틀리면 다시. g 초록 기준, y 노랑 기준, yw 노랑 단어 점수, pass 이만큼 맞아야 1번
+const RP_SENS={go:['바로 넘어가기',{g:.75,y:.5,yw:1,pass:.5,go:true}],mid:['발음 확인하기',{g:.99,gl:.85,y:.6,yw:.5,pass:.75}]};
+const rpS=()=>(RP_SENS[rpSet().mode]||RP_SENS.go)[1];
 
 // --- 불어 글자 → 소리. 철자가 달라도 소리가 같으면(vais·vait, parler·parlé) 맞게, 소리가 다르면 다르게 봐요
 const RP_SP={est:'e',es:'e',et:'e',les:'le',des:'de',mes:'me',tes:'te',ses:'se',ces:'se',monsieur:'m2sj2',messieurs:'mesj2',femme:'fam',femmes:'fam',eu:'y',eue:'y',fils:'fis',six:'sis',dix:'dis',huit:'yit',sept:'set',neuf:'n2f',vingt:'vI',cent:'sA',cents:'sA',temps:'tA',pays:'pei',plus:'ply',tous:'tu',aujourd:'oZurd',ville:'vil',villes:'vil',mille:'mil',tranquille:'trAkil',hier:'jer',mer:'mer',fer:'fer',cher:'Ser',hiver:'iver',amer:'amer',ver:'ver',super:'syper',second:'s2gO',seconde:'s2gOd',août:'ut',œuf:'2f',œufs:'2',bus:'bys',mars:'mars',sens:'sAs',ours:'urs',blanc:'blA',franc:'frA',porc:'por',tabac:'taba',clef:'kle',ouest:'west',sud:'syd',net:'net',internet:'Iternet',christ:'krist',jésus:'Zezy',eux:'2',an:'A',en:'A',un:'I',y:'i',à:'a',a:'a',as:'a',où:'u',ou:'u',cet:'set',examen:'egzamI',bien:'bjI',rien:'rjI',combien:'kObjI',tiens:'tjI',viens:'vjI',vient:'vjI',tient:'tjI'};
@@ -2774,10 +2775,10 @@ function rpAlign(M,heard){
 }
 const rpCol=(w,v,s)=>v>=s.g||(s.gl&&w.n>=6&&v>=s.gl)?'g':v>=s.y?'y':'';
 function rpJudge(M,sc){
-  const s=RP_SENS[rpSet().sens][1];let p=0,last='';
+  const s=rpS();let p=0,last='';
   const c=M.ws.map((w,i)=>rpCol(w,sc[i],s));
   M.ws.forEach((w,i)=>{if(w.free)return;p+=c[i]==='g'?1:c[i]==='y'?s.yw:0;last=c[i]});
-  const cov=p/M.real;return {c,cov,ok:cov>=s.pass-1e-6,last:!!last};
+  const cov=p/M.real;return {c,cov,ok:cov>=s.pass-1e-6,last:!!last,all:M.ws.every((w,i)=>w.free||c[i])};
 }
 
 // --- 연습할 문장 모으기
@@ -2806,7 +2807,7 @@ const HEAR_URL=TR_URL.replace(/\/translate$/,'/hear');
 const rpAlone=()=>isIOSDev&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
 function rpEarSR(M,dur,alive,go){
   return new Promise(res=>{
-    const t0=Date.now(),J=()=>rpJudge(M,sc),strict=RP_SENS[rpSet().sens][1].strict;let sc=M.ws.map(()=>0),head='',cur='',heard='',done=false,rec=null,last=0,settle=0,n=0,open=false;
+    const t0=Date.now(),J=()=>rpJudge(M,sc),strict=rpS().strict,quick=rpS().go;let sc=M.ws.map(()=>0),head='',cur='',heard='',done=false,rec=null,last=0,settle=0,n=0,open=false;
     const fin=o=>{if(done)return;done=true;clearInterval(tm);try{rec&&rec.abort()}catch(_){}if(RP)RP.cut=null;res(Object.assign({sc,heard},o))};
     RP.cut=()=>fin({cut:true});
     const ready=()=>{if(!open&&!done){open=true;go()}};
@@ -2814,16 +2815,16 @@ function rpEarSR(M,dur,alive,go){
       let nw=M.ws.map(()=>0),end=-1;
       list.forEach(h=>{const a=rpAlign(M,h);nw=nw.map((v,i)=>Math.max(v,a.sc[i]));end=Math.max(end,a.end)});
       sc=strict?nw:sc.map((v,i)=>Math.max(v,nw[i]));rpPaintW(M,sc,end,false);
-      const j=J();if(j.ok&&j.last){if(!settle)settle=Date.now()}else settle=0;
+      const j=J();if(j.ok&&(j.all||quick&&j.last))return fin({});if(j.ok&&j.last){if(!settle)settle=Date.now()}else settle=0;
     };
     const tm=setInterval(()=>{
       if(!alive())return fin({cut:true});const now=Date.now();
       const j=J();
-      if(settle&&now-settle>(j.cov>.99?450:1000))return fin({});
-      if(last&&now-last>(j.ok?1500:j.cov<.4?3200:2300))return fin({});
+      if(settle&&now-settle>(j.cov>.99?250:600))return fin({});
+      if(last&&now-last>(quick?(j.ok?700:1400):j.ok?900:j.cov<.4?2600:1800))return fin({});
       if(!last&&now-t0>9000)return fin({none:true});
       if(now-t0>dur*3+14000)return fin({none:!last});
-    },100);
+    },50);
     const start=()=>{
       if(done)return;try{rec=new SR()}catch(_){return fin({bad:true})}
       rec.lang='fr-FR';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=strict?1:3;cur='';
@@ -2832,7 +2833,7 @@ function rpEarSR(M,dur,alive,go){
         ready();const rs=Array.from(e.results);cur=rs.map(r=>r[0].transcript).join(' ');const tx=(head+' '+cur).trim();if(!tx)return;if(tx!==heard)last=Date.now();heard=tx;
         const lr=rs[rs.length-1],pre=(head+' '+rs.slice(0,-1).map(r=>r[0].transcript).join(' ')).trim();
         take([tx].concat(Array.from(lr).slice(1).map(a=>(pre+' '+a.transcript).trim())));
-        const h=$('#rph');if(h)h.textContent='들린 말: '+tx;
+        const h=$('#rph');if(h&&!quick)h.textContent='들린 말: '+tx;
       };
       rec.onerror=e=>{
         if(e.error==='not-allowed'&&!rpAlone())return fin({denied:true});
@@ -2858,9 +2859,19 @@ function rpWav(ch,rate){
   for(let i=0;i<N;i++){const s=Math.floor(i*k),e=Math.max(s+1,Math.floor((i+1)*k));let v=0;for(let j=s;j<e;j++)v+=a[j];o[i]=Math.max(-1,Math.min(1,v/(e-s)))*32767}
   const u=new Uint8Array(o.buffer);let t='';for(let i=0;i<u.length;i+=0x8000)t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(t);
 }
+function rpAsk(R,M,body){
+  const c=new AbortController(),to=setTimeout(()=>c.abort(),12000);
+  const p=(async()=>{
+    try{const h=await fetch(HEAR_URL,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json','X-Sync-Token':SYNC.token},body:JSON.stringify({audio:body})});
+      if(h.status===401||h.status===404){R.noHear=true;return null}
+      if(!h.ok)return null;const heard=String((await h.json()).heard||'');return heard?{sc:rpAlign(M,heard).sc,heard}:{none:true}}
+    catch(_){return null}finally{clearTimeout(to)}})();
+  return {p,stop:()=>c.abort()};
+}
 async function rpEarRec(M,dur,alive,go){
   const R=RP;if(!await rpMic())return alive()?{denied:true}:{cut:true};if(!alive())return {cut:true};
-  const rate=R.ctx.sampleRate,ms=2048/rate*1000,ch=[];let voice=0,quiet=0,run=0,floor=R.floor||.004,on=false,t=0;go();
+  const rate=R.ctx.sampleRate,ms=2048/rate*1000,ch=[],quick=rpS().go,can=syncOn()&&!R.noHear&&!quick;let voice=0,quiet=0,run=0,floor=R.floor||.004,on=false,t=0,ask=null;go();
+  const drop=()=>{if(ask){ask.stop();ask=null}};
   const why=await new Promise(r=>{
     const fin=w=>{R.onpcm=null;clearInterval(tm);R.cut=null;r(w)};R.cut=()=>fin('cut');let seen=Date.now();
     const tm=setInterval(()=>{if(!alive())fin('cut');else if(Date.now()-seen>4000)fin('dead')},200);
@@ -2868,58 +2879,67 @@ async function rpEarRec(M,dur,alive,go){
       seen=Date.now();t+=ms;let q=0;for(let i=0;i<d.length;i++)q+=d[i]*d[i];q=Math.sqrt(q/d.length);
       const loud=q>Math.max(.01,floor*3);if(!loud)floor=R.floor=floor*.95+q*.05;
       ch.push(new Float32Array(d));if(!on&&ch.length>12)ch.shift();
-      if(loud){run+=ms;quiet=0;if(run>120)on=true;if(on)voice+=ms}else{run=0;if(on)quiet+=ms}
+      if(loud){run+=ms;quiet=0;if(run>120){on=true;drop()}if(on)voice+=ms}else{run=0;if(on)quiet+=ms}
       // 말하는 동안에는 말한 길이만큼 파랗게 따라가요
-      if(on)rpTint(M,Math.min(1,voice/(dur*.95)));
-      if(on&&quiet>(voice<dur*.5?1500:1000)){if(voice<250){on=false;voice=0;quiet=0;return}fin('ok')}
+      if(on)rpTint(M,Math.min(1,voice/(dur*.8)));
+      const full=voice>dur*.55;
+      // 말이 멈춘 것 같으면 서버에 미리 보내요. 다시 말하기 시작하면 버려요
+      if(on&&can&&full&&!ask&&quiet>250)ask=rpAsk(R,M,rpWav(ch,rate));
+      if(on&&quiet>(quick&&voice>dur*.75?250:full?(quick?400:500):quick?900:1300)){if(voice<250){on=false;voice=0;quiet=0;return}fin('ok')}
       else if(!on&&t>9000)fin('none');else if(t>Math.min(29000,dur*3+12000))fin(on?'ok':'none');
     }});
+  if(why!=='ok')drop();
   if(why==='cut')return {cut:true};if(why==='none')return {none:true};if(why==='dead')return {bad:true};
-  const len=voice/dur;
-  if(syncOn()&&!R.noHear){
-    R.phase='think';rpPhase();
-    const c=new AbortController(),to=setTimeout(()=>c.abort(),12000);R.cut=()=>c.abort();
-    try{const h=await fetch(HEAR_URL,{method:'POST',signal:c.signal,headers:{'Content-Type':'application/json','X-Sync-Token':SYNC.token},body:JSON.stringify({audio:rpWav(ch,rate)})});
-      if(!alive())return {cut:true};
-      if(h.status===401||h.status===404)R.noHear=true;
-      else if(h.ok){const z=await h.json(),heard=String(z.heard||'');if(!heard)return {none:true};return {sc:rpAlign(M,heard).sc,heard}}
-    }catch(_){if(!alive())return {cut:true}}finally{clearTimeout(to);R.cut=null}
-  }
-  return {len,ok:len>=.45}; // 글자로 못 바꾸면 말한 길이로만 세요
+  const len=voice/dur,byLen={len,ok:quick||len>=.45}; // 글자로 못 바꾸면 말한 길이로만 세요
+  if(!can)return byLen;
+  return {pend:(ask||rpAsk(R,M,rpWav(ch,rate))).p.then(z=>z||byLen)};
 }
 
 // --- 자동으로 도는 순서
 const rpNow=()=>RP&&RP.list[RP.i];
+// 한 번 말한 것을 색칠하고 세요. 돌려주는 값: 맞으면 true, 틀리면 false, 못 들었으면 null
+function rpTake(z,x,M){
+  const R=RP;if(z.none){R.none++;R.phase='none';rpPhase();return null}
+  R.none=0;let ok=true;R.pct=null;R.heard=z.heard||'';R.msg='';
+  if(z.man){}else if(rpS().go){if(!z.sc)rpTint(M,1);R.heard=''}else if(z.sc){const j=rpJudge(M,z.sc);rpPaintW(M,z.sc,M.ws.length,true);ok=j.ok;R.pct=Math.round(j.cov*100)}else{ok=z.ok;rpTint(M,ok?1:z.len)}
+  if(!ok&&++R.miss>=3){ok=true;R.msg='괜찮아요. 말한 만큼 세고 넘어가요'}
+  if(ok){R.miss=0;rpCount(x);R.rep++;R.phase='good'}else R.phase='again';
+  rpPhase();rpMeta();return ok;
+}
 async function rpLoop(){
-  const R=RP,my=++R.tok,alive=()=>RP===R&&R.run&&R.tok===my;
+  const R=RP,my=++R.tok,alive=()=>RP===R&&R.run&&R.tok===my;let shown=null,ready=0;
   while(alive()){
     const x=rpNow();if(!x)return rpEnd(true);
-    const M=x.M||(x.M=rpModel(x.fr));
-    R.phase='listen';R.msg='';rpDraw();
-    if(syncOn()&&R.list[R.i+1])ttsParts(R.list[R.i+1].fr).forEach(p=>lnClip(p).catch(()=>{}));
-    const dur=await speakP(x.fr,false);if(!alive())return;
+    const M=x.M||(x.M=rpModel(x.fr));let dur=ready;ready=0;
+    if(!dur){
+      // 같은 문장이면 방금 말한 색을 그대로 두고 바로 다시 들려줘요
+      R.phase='listen';if(shown!==x){R.msg='';rpDraw();shown=x}else rpPhase();
+      if(syncOn()&&R.list[R.i+1])ttsParts(R.list[R.i+1].fr).forEach(p=>lnClip(p).catch(()=>{}));
+      dur=await speakP(x.fr,false);if(!alive())return;
+    }
     R.phase='open';rpPhase();
-    const ear=R.ear==='sr'?rpEarSR:rpEarRec;
-    const z=await ear(M,dur,alive,()=>{if(alive()){R.phase='speak';rpPhase()}});
+    let z=await (R.ear==='sr'?rpEarSR:rpEarRec)(M,dur,alive,()=>{if(alive()){R.phase='speak';R.msg='';R.heard='';rpTint(M,0);rpPhase()}});
     if(!alive())return;
-    if(z.cut&&R.man){R.man=false;z.cut=false;z.man=true}
+    if(z.cut&&R.man){R.man=false;z={man:true}}
     if(z.cut)continue;
     if(z.denied){R.run=false;R.msg='🎤 마이크를 허락해 주세요. 브라우저 설정에서 마이크를 켠 다음 ▶️ 계속을 누르세요.';rpDraw();return}
     if(z.bad){if(R.ear==='sr'){R.ear='rec';continue}R.run=false;R.msg='마이크 소리가 들어오지 않아요. 끝냈다가 다시 시작해 주세요.';rpDraw();return}
-    if(z.none){
-      R.none++;if(R.ear==='sr'&&isIOSDev&&R.none>=2){R.ear='rec';R.none=0;continue}
+    let ok;
+    if(z.pend){
+      if(R.rep+1<RP_REPS){
+        // 기다리지 않고 바로 다시 들려주고, 그동안 확인한 색이 나와요
+        R.phase='listen';rpPhase();const chk=z.pend.then(v=>alive()?rpTake(v,x,M):false);
+        ready=await speakP(x.fr,false);if(!alive())return;
+        ok=await chk;if(!alive())return;
+      }else{R.phase='think';rpPhase();const v=await z.pend;if(!alive())return;ok=rpTake(v,x,M)}
+    }else ok=rpTake(z,x,M);
+    if(ok===null){
+      if(R.ear==='sr'&&isIOSDev&&R.none>=2){R.ear='rec';R.none=0;ready=0;continue}
       if(R.none>=3){R.run=false;R.none=0;R.msg='말소리가 안 들려서 잠깐 멈췄어요. 준비되면 ▶️ 계속을 누르세요.';rpDraw();return}
-      R.phase='none';rpPhase();await sleep(900);continue;
     }
-    R.none=0;let ok=true;
-    if(z.man){}
-    else if(z.sc){const j=rpJudge(M,z.sc);rpPaintW(M,z.sc,M.ws.length,true);ok=j.ok;R.pct=Math.round(j.cov*100)}
-    else{ok=z.ok;R.pct=null;rpTint(M,ok?1:z.len)}
-    R.heard=z.heard||'';
-    if(!ok&&++R.miss>=3){ok=true;R.msg='괜찮아요. 말한 만큼 세고 넘어가요'}
-    if(ok){R.miss=0;rpCount(x);R.rep++;R.phase='good'}else R.phase='again';
-    rpPhase();rpMeta();await sleep(ok?(z.sc?1100:700):1700);if(!alive())return;
-    if(R.rep>=RP_REPS){R.i++;R.rep=0;R.miss=0;R.did++}
+    const end=R.rep>=RP_REPS;
+    if(!ready||end){await sleep(ok===null?600:!ok?500:end?250:rpS().go?0:120);if(!alive())return}
+    if(end){R.i++;R.rep=0;R.miss=0;R.did++;ready=0}
   }
 }
 function rpCount(x){RP.said++;spCount(rpId(x));RP.tot=rpTotals()}
@@ -2946,7 +2966,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 // --- 연습 화면
 const rpBar=(n,g)=>`<div class="bar" style="margin:4px 0 0;height:8px"><i style="width:${Math.min(100,n/g*100)}%;background:var(--${n>=g?'good':'accent'})"></i></div>`;
 function rpPaintW(M,sc,end,fin){
-  const s=RP_SENS[rpSet().sens][1];
+  const s=rpS();
   document.querySelectorAll('#rpw .rw').forEach((e,i)=>{const w=M.ws[i];if(!w)return;let c=rpCol(w,sc[i],s);if(w.free&&!c&&(fin||i<=end))c='n';if(!c&&fin)c='r';if(!fin&&!c)c=i<end?'m':'';e.className='rw '+c});
 }
 function rpTint(M,f){const N=M.ws.length;document.querySelectorAll('#rpw .rw').forEach((e,i)=>{e.className='rw '+((i+1)/N<=f+.001?'t':'')})}
@@ -2955,7 +2975,7 @@ function rpPhase(){
   const R=RP,e=$('#rpp');if(!R||!e)return;let [c,t]=RP_PH[R.phase];if(R.phase==='again'&&R.pct==null)t='🔁 끝까지 말해 주세요. 다시!';
   if(R.phase==='good'&&R.pct!=null)t+=` · 발음 ${R.pct}%`;if(!R.run){c='listen';t='⏸ 멈춤'}
   e.className='phase '+c;e.textContent=t;
-  const h=$('#rph');if(h)h.textContent=R.msg||(R.heard&&(R.phase==='good'||R.phase==='again')?'들린 말: '+R.heard:R.noHear&&R.ear==='rec'?'지금은 말한 길이로만 세고 있어요':'');
+  const h=$('#rph');if(h)h.textContent=R.msg||(R.heard&&(R.phase==='good'||R.phase==='again')?'들린 말: '+R.heard:R.noHear&&R.ear==='rec'&&!rpS().go?'지금은 말한 길이로만 세고 있어요':'');
   if(R.phase==='listen')R.heard='';const b=$('#rpman');if(b)b.disabled=!(R.run&&R.phase==='speak');
 }
 function rpMeta(){
@@ -2972,7 +2992,7 @@ function rpDraw(){
     <div class="phase listen" id="rpp"></div><div class="muted" id="rph" style="text-align:center;min-height:42px"></div>
     <div id="rpm"></div>
     <div class="ctrl" style="grid-template-columns:repeat(3,1fr)"><button class="btn" id="rppause">${R.run?'⏸ 멈춤':'▶️ 계속'}</button><button class="btn" id="rpman">✋ 말했어요</button><button class="btn" id="rpnext">⏭ 다음</button></div>
-    <div class="rpk"><span class="rw g">맞음</span> <span class="rw y">비슷함</span> <span class="rw r">다시</span></div></div>`;
+    <div class="rpk ${rpS().go?'hide':''}"><span class="rw g">맞음</span> <span class="rw y">비슷함</span> <span class="rw r">다시</span></div></div>`;
   rpPhase();rpMeta();
   $('#rpstop').onclick=()=>rpEnd();
   $('#rppause').onclick=()=>{if(RP.run){RP.run=false;rpHush();save();rpDraw()}else{RP.run=true;RP.msg='';RP.none=0;if(RP.ctx)RP.ctx.resume().catch(()=>{});rpDraw();rpLoop()}};
@@ -3003,7 +3023,7 @@ function rpHome(){
     ${wait?`<div class="muted" style="margin-top:10px">${syncOn()?((c.src==='wr'?WRS:ORS).err?'자료를 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.':'자료를 불러오는 중…'):'⚙️ 설정에서 ☁️ 동기화를 연결하면 나와요.'}</div>`:''}
     <button class="btn pri big" id="rpgo" style="margin-top:12px" ${l.length?'':'disabled'}>▶ 시작 · 문장 ${l.length}개</button>
     <div class="muted" style="font-size:13px;margin-top:8px">누르고 나면 자동이에요. <b>듣기 → 따라 말하기</b>를 문장마다 5번 하고 다음 문장으로 넘어가요. 적게 말한 문장부터 나와요.</div>
-    <label class="f">내 발음을 얼마나 꼼꼼히 들을까요?</label><div class="seg" style="font-size:14px">${Object.entries(RP_SENS).map(([k,v])=>`<button data-rpq="${k}" class="${c.sens===k?'on':''}">${v[0]}</button>`).join('')}</div></div>
+    <label class="f">다 말하면</label><div class="seg" style="font-size:14px">${Object.entries(RP_SENS).map(([k,v])=>`<button data-rpq="${k}" class="${(c.mode||'go')===k?'on':''}">${v[0]}</button>`).join('')}</div></div>
   ${l.length?`<div class="card"><h2>📊 문장마다 100번 말하기</h2>
     <div class="stat4" style="grid-template-columns:repeat(3,1fr)"><div><b>${sum}</b><span>말한 횟수</span></div><div><b>${full}</b><span>100번 채운 문장</span></div><div><b>${(got/(l.length*RP_GOAL)*100).toFixed(got&&got<l.length*10?1:0)}%</b><span>전체 진도</span></div></div>${rpBar(got,l.length*RP_GOAL)}
     <div style="margin-top:10px">${raw.slice(0,RPV.more).map((x,i)=>{const n=rpCnt(x,t);return `<div class="item" style="align-items:flex-start"><div class="t"><div class="fr">${esc(x.fr)}</div><div class="muted">${esc(x.ko||'')}</div>${rpBar(n,RP_GOAL)}<div style="font-size:13px;margin-top:2px"><b>${n}</b> / ${RP_GOAL}번${n>=RP_GOAL?' 🏆':''}</div></div><button class="btn sm" data-rpi="${i}" style="flex:none">🗣️ 말하기</button></div>`}).join('')}</div>
@@ -3011,7 +3031,7 @@ function rpHome(){
   <button class="btn sm" id="rpold" style="width:100%">🎙️ 녹음해서 원어민과 비교하기 (전에 쓰던 화면)</button>`;
   const re=()=>{const y=scrollY;RPV.more=40;save();rpHome();scrollTo(0,y)};
   document.querySelectorAll('[data-rps]').forEach(b=>b.onclick=()=>{c.src=b.dataset.rps;re()});
-  document.querySelectorAll('[data-rpq]').forEach(b=>b.onclick=()=>{c.sens=b.dataset.rpq;re()});
+  document.querySelectorAll('[data-rpq]').forEach(b=>b.onclick=()=>{c.mode=b.dataset.rpq;re()});
   document.querySelectorAll('[data-rp]').forEach(b=>b.onchange=()=>{const k=b.dataset.rp,v=b.value;if(k==='span'){if(v[0]==='d'){c.day=v.slice(1);c.span=0}else{c.day='';c.span=+v}}else c[k]=v;re()});
   const w=$('#rpword');if(w)w.onchange=()=>{c.word=w.checked;re()};
   $('#rpgo').onclick=()=>{RPV.last=null;rpStart(l)};
