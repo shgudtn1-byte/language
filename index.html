@@ -2805,32 +2805,85 @@ function rpId(x){if(x.id)return x.id;if(!rpM||rpM.s!==S.items||rpM.n!==S.items.l
 // --- 귀: 브라우저 받아쓰기(말하는 동안 바로 색이 바뀜) 또는 녹음 → 서버(다 말한 뒤 색이 바뀜)
 const HEAR_URL=TR_URL.replace(/\/translate$/,'/hear');
 const rpAlone=()=>isIOSDev&&(navigator.standalone||matchMedia('(display-mode: standalone)').matches);
+// 목소리의 높낮이(억양): 사람 목소리만 70~400Hz의 고른 떨림이 있어서, 잡음이나 숨소리와 구별돼요
+function rpPitch(d,rate){
+  const k=Math.max(1,Math.round(rate/12000)),n=Math.floor(d.length/k),a=new Float32Array(n),fr=rate/k;let m=0;
+  for(let i=0;i<n;i++){let v=0;for(let j=0;j<k;j++)v+=d[i*k+j];a[i]=v/k;m+=a[i]}m/=n;for(let i=0;i<n;i++)a[i]-=m;
+  const lo=Math.floor(fr/400),hi=Math.min(Math.ceil(fr/70),n-80),c=new Float32Array(hi+2);let top=0;
+  for(let l=lo;l<=hi;l++){let x=0,e=0,g=0;for(let i=0;i+l<n;i++){x+=a[i]*a[i+l];e+=a[i]*a[i];g+=a[i+l]*a[i+l]}c[l]=e&&g?x/Math.sqrt(e*g):0;if(c[l]>top)top=c[l]}
+  if(top<.6)return 0;
+  for(let l=lo+1;l<hi;l++)if(c[l]>=top*.9&&c[l]>=c[l-1]&&c[l]>=c[l+1])return fr/l;
+  return 0;
+}
+const rpMed=a=>{const b=a.slice().sort((x,y)=>x-y);return b[b.length>>1]||0};
+// 내 말을 듣는 귀: 문장 길이만큼 말했고(enough) 억양이 끝났는지(ready) 알려 줘요
+function rpVoice(M,rate){
+  const R=RP,need=M.snd.length,nv=Math.max(180,need*32),ns=Math.max(300,need*50),ask=/\?["»\s]*$/.test(M.ws.map(w=>w.d).join(' '));
+  const V={t:0,on:false,voiced:0,span:0,quiet:0,pts:[],loud:false};let run=0,t0=0,lastP=0,floor=R.floor||.004,drawn=0;
+  V.reset=()=>{V.on=false;V.voiced=V.span=V.quiet=0;V.pts=[];run=0};
+  V.feed=d=>{
+    const ms=d.length/rate*1000;V.t+=ms;let q=0;for(let i=0;i<d.length;i++)q+=d[i]*d[i];q=Math.sqrt(q/d.length);
+    const loud=V.loud=q>Math.max(.008,floor*2.5),f=loud?rpPitch(d,rate):0;
+    if(!f)floor=R.floor=floor*(loud?.98:.95)+q*(loud?.02:.05);
+    if(V.t<300)return; // 방금 들려준 소리의 끝자락은 내 말이 아니에요
+    if(f){run+=ms;lastP=V.t}else run=Math.max(0,run-ms);
+    if(!V.on&&run>=120){V.on=true;t0=V.t-run;V.voiced=run}else if(V.on&&f)V.voiced+=ms;
+    if(!V.on)return;
+    if(f){V.pts.push([V.t-t0,f]);V.span=V.t-t0}
+    if(f||loud&&V.t-lastP<400)V.quiet=0;else V.quiet+=ms;
+    if(!V.enough()&&V.quiet>2500){V.reset();return}
+    if(V.t-drawn>120){drawn=V.t;rpTone(V,M)}
+  };
+  V.enough=()=>V.on&&V.voiced>=nv&&V.span>=ns;
+  // 끝을 내리면(물으면 올려도) 말이 끝난 것, 중간에 높게 멈추면 이어서 말할 것으로 보고 더 기다려요
+  V.ended=()=>{const p=V.pts.map(x=>x[1]),mid=rpMed(p),tail=rpMed(p.slice(-5));return (ask||tail<=mid*1.02)&&V.span>=need*(R.pace||85)*.75};
+  V.ready=()=>V.enough()&&V.quiet>=(V.ended()?450:1300);
+  V.learn=()=>{if(V.enough())R.pace=Math.min(170,Math.max(65,(R.pace||85)*.6+V.span/need*.4))};
+  return V;
+}
+// 내 억양을 선으로 보여 줘요
+function rpTone(V,M){
+  const e=$('#rpi');if(!e||V.pts.length<2)return;const m=rpMed(V.pts.map(x=>x[1])),W=Math.max(V.span,M.snd.length*85);let d='',pt=-999;
+  V.pts.forEach(([t,f])=>{const y=22-Math.max(-1,Math.min(1,Math.log2(f/m)*1.6))*18;d+=(t-pt>140?'M':'L')+(t/W*296+2).toFixed(1)+' '+y.toFixed(1);pt=t});
+  e.innerHTML=`<svg viewBox="0 0 300 44" width="100%" height="44" aria-label="내 억양"><path d="${d}" fill="none" stroke="#2f7fd6" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
 function rpEarSR(M,dur,alive,go){
   return new Promise(res=>{
-    const t0=Date.now(),J=()=>rpJudge(M,sc),strict=rpS().strict,quick=rpS().go;let sc=M.ws.map(()=>0),head='',cur='',heard='',done=false,rec=null,last=0,settle=0,n=0,open=false;
-    const fin=o=>{if(done)return;done=true;clearInterval(tm);try{rec&&rec.abort()}catch(_){}if(RP)RP.cut=null;res(Object.assign({sc,heard},o))};
+    const t0=Date.now(),J=()=>rpJudge(M,sc),strict=rpS().strict,quick=rpS().go;let sc=M.ws.map(()=>0),head='',cur='',heard='',done=false,rec=null,last=0,settle=0,n=0,open=false,V=null,wipe=false,t1=t0,rd=0;
+    const fin=o=>{if(done)return;done=true;clearInterval(tm);try{rec&&rec.abort()}catch(_){}if(V)V.learn();if(RP){RP.cut=null;RP.onpcm=null}res(Object.assign({sc,heard},o))};
     RP.cut=()=>fin({cut:true});
     const ready=()=>{if(!open&&!done){open=true;go()}};
+    // 컴퓨터에서는 받아쓰기와 함께 억양도 들어요 (휴대폰은 둘을 같이 못 써요)
+    if(!isIOSDev&&!/Android/i.test(navigator.userAgent)){const R=RP;rpMic().then(ok=>{if(ok&&!done&&RP===R){V=rpVoice(M,R.ctx.sampleRate);R.onpcm=V.feed}}).catch(()=>{})}
+    const much=()=>rpToks(heard).map(rpSound).join('').length/(M.snd.length||1);
+    // 덜 말했으면 넘어가지 않고 처음부터 다시 들어요
+    const again=()=>{wipe=true;head=cur=heard='';last=settle=0;n=0;t1=Date.now();sc=M.ws.map(()=>0);rpTint(M,0);try{rec.abort()}catch(_){}};
     const take=list=>{
       let nw=M.ws.map(()=>0),end=-1;
       list.forEach(h=>{const a=rpAlign(M,h);nw=nw.map((v,i)=>Math.max(v,a.sc[i]));end=Math.max(end,a.end)});
       sc=strict?nw:sc.map((v,i)=>Math.max(v,nw[i]));rpPaintW(M,sc,end,false);
-      const j=J();if(j.ok&&(j.all||quick&&j.last))return fin({});if(j.ok&&j.last){if(!settle)settle=Date.now()}else settle=0;
+      const j=J();if(!quick&&j.ok&&j.all&&!V)return fin({});if(j.ok&&j.last){if(!settle)settle=Date.now()}else settle=0;
     };
     const tm=setInterval(()=>{
       if(!alive())return fin({cut:true});const now=Date.now();
       const j=J();
-      if(settle&&now-settle>(j.cov>.99?250:600))return fin({});
-      if(last&&now-last>(quick?(j.ok?700:1400):j.ok?900:j.cov<.4?2600:1800))return fin({});
-      if(!last&&now-t0>9000)return fin({none:true});
-      if(now-t0>dur*3+14000)return fin({none:!last});
+      // 색이 다 찼으면: 내 억양이 끝나는 순간 바로
+      if(settle&&(V&&V.on?V.quiet>=200||now-settle>1500:now-settle>(j.all||quick?250:600)))return fin({});
+      if(quick){
+        // 기계가 낱말을 못 알아들어도, 문장만큼 말했고 억양이 끝났으면 넘어가요
+        if(V&&V.ready()){rd=rd||now;if(much()>=.5||now-rd>700)return fin({})}else rd=0;
+        if(last&&now-last>(V?1500:1000)&&much()>=.6&&!(V&&V.on&&V.quiet<450))return fin({});
+        if(last&&now-last>4000&&!(V&&V.on&&V.quiet<1500))return again();
+      }else if(last&&now-last>(j.ok?900:j.cov<.4?2600:1800))return fin({});
+      if(!last&&!(V&&V.on)&&now-t1>12000)return fin({none:true});
+      if(now-t0>dur*3+40000)return fin({none:true});
     },50);
     const start=()=>{
       if(done)return;try{rec=new SR()}catch(_){return fin({bad:true})}
       rec.lang='fr-FR';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=strict?1:3;cur='';
       rec.onaudiostart=ready;
       rec.onresult=e=>{
-        ready();const rs=Array.from(e.results);cur=rs.map(r=>r[0].transcript).join(' ');const tx=(head+' '+cur).trim();if(!tx)return;if(tx!==heard)last=Date.now();heard=tx;
+        if(wipe)return;ready();const rs=Array.from(e.results);cur=rs.map(r=>r[0].transcript).join(' ');const tx=(head+' '+cur).trim();if(!tx)return;if(tx!==heard)last=Date.now();heard=tx;
         const lr=rs[rs.length-1],pre=(head+' '+rs.slice(0,-1).map(r=>r[0].transcript).join(' ')).trim();
         take([tx].concat(Array.from(lr).slice(1).map(a=>(pre+' '+a.transcript).trim())));
         const h=$('#rph');if(h&&!quick)h.textContent='들린 말: '+tx;
@@ -2839,7 +2892,7 @@ function rpEarSR(M,dur,alive,go){
         if(e.error==='not-allowed'&&!rpAlone())return fin({denied:true});
         if(['not-allowed','service-not-allowed','language-not-supported','network','audio-capture'].includes(e.error))fin({bad:true});
       };
-      rec.onend=()=>{if(done)return;head=(head+' '+cur).trim();cur='';if(++n>8)return fin({none:!last});setTimeout(start,120)};
+      rec.onend=()=>{if(done)return;head=wipe?'':(head+' '+cur).trim();wipe=false;cur='';if(++n>8)return fin({none:!last});setTimeout(start,120)};
       srStart(rec,()=>done).catch(()=>fin({bad:true}));
     };
     start();setTimeout(ready,900);
@@ -2870,27 +2923,23 @@ function rpAsk(R,M,body){
 }
 async function rpEarRec(M,dur,alive,go){
   const R=RP;if(!await rpMic())return alive()?{denied:true}:{cut:true};if(!alive())return {cut:true};
-  const rate=R.ctx.sampleRate,ms=2048/rate*1000,ch=[],quick=rpS().go,can=syncOn()&&!R.noHear&&!quick;let voice=0,quiet=0,run=0,floor=R.floor||.004,on=false,t=0,ask=null;go();
+  const rate=R.ctx.sampleRate,ch=[],quick=rpS().go,can=syncOn()&&!R.noHear&&!quick,V=rpVoice(M,rate);let ask=null;go();
   const drop=()=>{if(ask){ask.stop();ask=null}};
   const why=await new Promise(r=>{
     const fin=w=>{R.onpcm=null;clearInterval(tm);R.cut=null;r(w)};R.cut=()=>fin('cut');let seen=Date.now();
     const tm=setInterval(()=>{if(!alive())fin('cut');else if(Date.now()-seen>4000)fin('dead')},200);
     R.onpcm=d=>{
-      seen=Date.now();t+=ms;let q=0;for(let i=0;i<d.length;i++)q+=d[i]*d[i];q=Math.sqrt(q/d.length);
-      const loud=q>Math.max(.01,floor*3);if(!loud)floor=R.floor=floor*.95+q*.05;
-      ch.push(new Float32Array(d));if(!on&&ch.length>12)ch.shift();
-      if(loud){run+=ms;quiet=0;if(run>120){on=true;drop()}if(on)voice+=ms}else{run=0;if(on)quiet+=ms}
+      seen=Date.now();V.feed(d);ch.push(new Float32Array(d));if(!V.on&&ch.length>12)ch.shift();
       // 말하는 동안에는 말한 길이만큼 파랗게 따라가요
-      if(on)rpTint(M,Math.min(1,voice/(dur*.8)));
-      const full=voice>dur*.55;
+      if(V.on){rpTint(M,Math.min(V.enough()?1:.9,V.span/(M.snd.length*(R.pace||85)*.95)));if(!V.quiet)drop()}
       // 말이 멈춘 것 같으면 서버에 미리 보내요. 다시 말하기 시작하면 버려요
-      if(on&&can&&full&&!ask&&quiet>250)ask=rpAsk(R,M,rpWav(ch,rate));
-      if(on&&quiet>(quick&&voice>dur*.75?250:full?(quick?400:500):quick?900:1300)){if(voice<250){on=false;voice=0;quiet=0;return}fin('ok')}
-      else if(!on&&t>9000)fin('none');else if(t>Math.min(29000,dur*3+12000))fin(on?'ok':'none');
+      if(can&&!ask&&V.enough()&&V.quiet>250)ask=rpAsk(R,M,rpWav(ch,rate));
+      if(V.ready())fin('ok');
+      else if(!V.on&&V.t>12000)fin('none');else if(V.t>Math.min(29000,dur*3+15000))fin(V.enough()?'ok':'none');
     }});
   if(why!=='ok')drop();
   if(why==='cut')return {cut:true};if(why==='none')return {none:true};if(why==='dead')return {bad:true};
-  const len=voice/dur,byLen={len,ok:quick||len>=.45}; // 글자로 못 바꾸면 말한 길이로만 세요
+  V.learn();const byLen={len:1,ok:true}; // 글자로 못 바꾸면 말한 길이와 억양으로만 세요
   if(!can)return byLen;
   return {pend:(ask||rpAsk(R,M,rpWav(ch,rate))).p.then(z=>z||byLen)};
 }
@@ -2918,7 +2967,7 @@ async function rpLoop(){
       dur=await speakP(x.fr,false);if(!alive())return;
     }
     R.phase='open';rpPhase();
-    let z=await (R.ear==='sr'?rpEarSR:rpEarRec)(M,dur,alive,()=>{if(alive()){R.phase='speak';R.msg='';R.heard='';rpTint(M,0);rpPhase()}});
+    let z=await (R.ear==='sr'?rpEarSR:rpEarRec)(M,dur,alive,()=>{if(alive()){R.phase='speak';R.msg='';R.heard='';rpTint(M,0);const e=$('#rpi');if(e)e.innerHTML='';rpPhase()}});
     if(!alive())return;
     if(z.cut&&R.man){R.man=false;z={man:true}}
     if(z.cut)continue;
@@ -2989,7 +3038,7 @@ function rpDraw(){
   $('#view').innerHTML=`<div class="card" id="rpc"><div class="row" style="justify-content:space-between;flex-wrap:nowrap"><span class="muted">문장 <b>${R.i+1}</b> / ${R.list.length}</span><button class="btn sm" id="rpstop">■ 끝내기</button></div>
     <div id="rpw" class="${x.fr.length>70?'lg':''}">${M.ws.map(w=>`<span class="rw">${esc(w.d)}</span>`).join(' ')}</div>
     ${x.pron?`<div class="pron" style="text-align:center">[ ${esc(x.pron)} ]</div>`:''}<div style="text-align:center;margin-top:4px">${esc(x.ko||'')}</div><div style="text-align:center">${x.e?wrEn(x.e):enL(x.fr)}</div>
-    <div class="phase listen" id="rpp"></div><div class="muted" id="rph" style="text-align:center;min-height:42px"></div>
+    <div class="phase listen" id="rpp"></div><div id="rpi" style="height:44px"></div><div class="muted" id="rph" style="text-align:center;min-height:22px"></div>
     <div id="rpm"></div>
     <div class="ctrl" style="grid-template-columns:repeat(3,1fr)"><button class="btn" id="rppause">${R.run?'⏸ 멈춤':'▶️ 계속'}</button><button class="btn" id="rpman">✋ 말했어요</button><button class="btn" id="rpnext">⏭ 다음</button></div>
     <div class="rpk ${rpS().go?'hide':''}"><span class="rw g">맞음</span> <span class="rw y">비슷함</span> <span class="rw r">다시</span></div></div>`;
