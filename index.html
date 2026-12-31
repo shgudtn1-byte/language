@@ -1726,6 +1726,8 @@ function sqFrames(a){
   if(!out.length)throw new Error('mp3 비어 있음');
   return out;
 }
+// 조각들을 한 덩어리로: 한 달 치(수백 개 × 여러 번)도 가볍게 이어 붙이려고
+function sqJoin(fs){const a=new Uint8Array(fs.reduce((s,f)=>s+f.length,0));let p=0;for(const f of fs){a.set(f,p);p+=f.length}return {a,n:fs.length}}
 const sqLetters=t=>(String(t).match(/[\p{L}\p{N}]/gu)||[]).length*1.2;
 const sqBase=(t,d)=>Math.min(1,Math.max(.6,d*LN_CPS/(sqLetters(t)||1)));
 // 소리를 받기 전 예상 시간(초)
@@ -1742,17 +1744,17 @@ async function sqStart(key,list,n,slow,gap){
   SV.done=()=>sqStop();lnAudio.src=LN_SILENT;lnAudio.play().catch(()=>{});sqPaint(true);
   const clips=new Array(list.length);let at=0;
   const work=async()=>{while(at<list.length&&SQ===q){const i=at++;
-    for(let t=0;t<2&&!clips[i];t++){try{const fs=[];for(const p of ttsParts(list[i].fr)){const u=await lnClip(p,list[i].w);fs.push(...sqFrames(new Uint8Array(await (await fetch(u)).arrayBuffer())))}clips[i]=fs}catch(_){}}
+    for(let t=0;t<2&&!clips[i];t++){try{const fs=[];for(const p of ttsParts(list[i].fr)){const u=await lnClip(p,list[i].w);fs.push(...sqFrames(new Uint8Array(await (await fetch(u)).arrayBuffer())))}clips[i]=sqJoin(fs)}catch(_){}}
     if(SQ!==q)return;q.got++;sqPaint()}};
-  await Promise.all([work(),work(),work(),work()]);
+  await Promise.all(Array.from({length:list.length>60?6:4},work));
   if(SQ!==q)return;
   const bad=clips.filter(c=>!c).length;
   if(bad===list.length){q.load=false;return sqDevice(q,slow,gap)}
   if(bad)toast(`${bad}개는 소리를 불러오지 못해 건너뛰어요`,3000);
-  const parts=[],segs=[];let t=0;const quiet=s=>{const c=Math.round(s/SQ_FR);for(let i=0;i<c;i++)parts.push(SQ_SIL);t+=c*SQ_FR};
+  const parts=[],segs=[];let t=0;const hush={},quiet=s=>{const c=Math.round(s/SQ_FR);parts.push(hush[c]||(hush[c]=sqJoin(new Array(c).fill(SQ_SIL)).a));t+=c*SQ_FR};
   quiet(.5);
-  list.forEach((x,i)=>{const c=clips[i];if(!c)return;const d=c.length*SQ_FR,b=sqBase(x.fr,d);
-    for(let k=0;k<n;k++){segs.push({i,k,s:t,e:t+d,b});parts.push(...c);t+=d;quiet(gap)}});
+  list.forEach((x,i)=>{const c=clips[i];if(!c)return;const d=c.n*SQ_FR,b=sqBase(x.fr,d);
+    for(let k=0;k<n;k++){segs.push({i,k,s:t,e:t+d,b});parts.push(c.a);t+=d;quiet(gap)}});
   // 남은 시간은 표현마다 다른 읽는 속도까지 넣어 계산해요
   const calc=()=>{const v=svRate(slow);let rest=0;for(let j=segs.length-1;j>=0;j--){const g=segs[j];g.r=Math.min(3,Math.max(.5,g.b*v));rest+=(g.e-g.s+gap)/g.r;g.left=rest}};calc();
   q.segs=segs;q.load=false;q.url=URL.createObjectURL(new Blob(parts,{type:'audio/mpeg'}));let j=-1;
@@ -1799,7 +1801,7 @@ function sqPanel(){
   const {p,a,b,list}=sqPick();if(!p.length)return '';
   const num=(v,from)=>p.map((x,i)=>i+1<from?'':`<option value="${i+1}" ${i+1===v?'selected':''}>${i+1}번 · ${esc(x.fr.slice(0,22))}</option>`).join('');
   const sel=(k,v,o)=>`<select data-sqo="${k}">${o.map(([x,l])=>`<option value="${x}" ${x===v?'selected':''}>${l}</option>`).join('')}</select>`;
-  return `<div class="sqp"><div class="sqr"><b>🚗 이어 듣기</b>${sel('span',SQO.span,[[1,'이 날만'],[3,'이 날까지 3일'],[7,'이 날까지 7일']])}${sel('n',SQO.n,[[1,'1번씩'],[3,'3번씩'],[5,'5번씩'],[10,'10번씩']])}</div>
+  return `<div class="sqp"><div class="sqr"><b>🚗 이어 듣기</b>${sel('span',SQO.span,[[1,'이 날만'],[3,'3일'],[7,'7일'],[14,'14일'],[21,'21일'],[30,'한 달']])}${sel('n',SQO.n,[[1,'1번씩'],[3,'3번씩'],[5,'5번씩'],[10,'10번씩']])}</div>
     <div class="sqr"><select data-sqo="from" aria-label="처음 번호">${num(a,1)}</select><span>부터</span><select data-sqo="to" aria-label="끝 번호">${num(b,a)}</select><span>까지</span></div>
     <div class="muted" style="font-size:13px">표현 ${list.length}개 × ${SQO.n}번 · 약 <b id="sqest">${sqEstText()}</b></div>
     <div class="sqbar">${sqBtn('day','▶ 전체 듣기')}</div><div id="sqnow"></div></div>`;
